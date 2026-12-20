@@ -8,13 +8,6 @@ DATA_FILE = "data.json"
 JUAREZ_TZ = timezone(timedelta(hours=-7))
 
 
-def parse_minutes(lane_dict):
-    if not isinstance(lane_dict, dict):
-        return None
-    val = str(lane_dict.get("delay_minutes", ""))
-    return int(val) if val.isdigit() else None
-
-
 def get_zaragoza_data():
     req = urllib.request.Request(
         API_URL, headers={"User-Agent": "PuenteZaragozaMonitor"}
@@ -24,11 +17,9 @@ def get_zaragoza_data():
 
     for p in ports:
         port_num = str(p.get("port_number", ""))
-        if port_num == "240203":
-            lanes = p.get("passenger_vehicles", {})
-            for l in lanes:
-                if l.get("lane_name") == "Ready Lane":
-                    return parse_minutes(l)
+        if port_num == "06240203":
+            return p.get("commercial_vehicles", {}).get("standard_hours", {}).get("delay_minutes") or \
+                   p.get("passenger_vehicles", {}).get("standard_hours", {}).get("delay_minutes")
     return None
 
 
@@ -51,13 +42,12 @@ def main():
                 historial = []
 
     historial.append({"fecha": ahora, "minutos": minutos, "carriles": 4})
-
     historial = historial[-1500:]
 
     with open(DATA_FILE, "w", encoding="utf-8") as f:
         json.dump(historial, f, indent=2)
 
-    print(f"Guardado: {ahora} - {minutos} min")
+    print(f"Guardado exitoso: {ahora} - {minutos} min")
 
 
 if __name__ == "__main__":
