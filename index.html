@@ -1,72 +1,85 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Puente Zaragoza · Reporte</title>
+  <meta charset="UTF-8">
+  <title>Monitor Puente Zaragoza</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; }
-    h1 { font-size: 1.3rem; margin: 0 0 4px; }
-    .sub { color: #94a3b8; font-size: 0.9rem; margin-bottom: 16px; }
-    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
-    .card { background: #1e293b; border-radius: 12px; padding: 12px; text-align: center; }
-    .num { font-size: 1.5rem; font-weight: 700; margin-top: 4px; }
-    .label { font-size: 0.75rem; color: #94a3b8; }
-    .trend { background: #1e293b; border-radius: 12px; padding: 12px; margin-bottom: 16px; font-size: 0.95rem; }
-    .up { color: #f87171; } .down { color: #4ade80; } .flat { color: #cbd5e1; }
-    .row { display: flex; justify-content: space-between; padding: 10px 12px; background: #1e293b; border-radius: 10px; margin-bottom: 8px; font-size: 0.88rem; }
-    a { color: #38bdf8; }
+    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 20px auto; padding: 0 15px; background: #111; color: #eee; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 20px 0; }
+    .card { background: #1e1e1e; padding: 15px; border-radius: 10px; border: 1px solid #333; }
+    .card h3 { margin: 0 0 8px; font-size: 13px; color: #aaa; }
+    .card p { margin: 0; font-size: 20px; font-weight: bold; }
+    canvas { background: #1e1e1e; border-radius: 10px; padding: 10px; width: 100% !important; }
   </style>
 </head>
 <body>
-  <h1>Puente Zaragoza (Ysleta)</h1>
-  <div class="sub" id="updated">Cargando último reporte...</div>
-
+  <h1>Monitor Puente Zaragoza</h1>
   <div class="grid">
-    <div class="card"><div class="label">Estándar</div><div class="num" id="std">—</div></div>
-    <div class="card"><div class="label">Ready Lane</div><div class="num" id="rdy">—</div></div>
-    <div class="card"><div class="label">SENTRI</div><div class="num" id="sen">—</div></div>
+    <div class="card"><h3>Espera actual</h3><p id="actual">--</p></div>
+    <div class="card"><h3>Carros aprox.</h3><p id="carros">--</p></div>
+    <div class="card"><h3>Velocidad de fila</h3><p id="velocidad">--</p></div>
+    <div class="card"><h3>Día más concurrido</h3><p id="diaPico">--</p></div>
+    <div class="card"><h3>Hora pico</h3><p id="horaPico">--</p></div>
+    <div class="card"><h3>Mejor hora hoy</h3><p id="mejorHoy">--</p></div>
   </div>
-
-  <div class="trend" id="trend">Calculando cambio vs. corte anterior...</div>
-  <div class="sub">Historial reciente · <a href="https://youtube.com/live/o5h9RB7qwY8" target="_blank">Ver cámara en vivo</a></div>
-  <div id="list"></div>
+  <canvas id="graficaHoras"></canvas>
 
   <script>
-    const fmt = (v) => (v === null || v === undefined ? "—" : v + " min");
-    fetch("data.json?t=" + Date.now())
-      .then((r) => r.json())
-      .then((rows) => {
-        if (!rows.length) return;
-        const last = rows[rows.length - 1];
-        document.getElementById("updated").textContent = "Último corte: " + last.timestamp + " (Juárez)";
-        document.getElementById("std").textContent = fmt(last.estandar_min);
-        document.getElementById("rdy").textContent = fmt(last.ready_min);
-        document.getElementById("sen").textContent = fmt(last.sentri_min);
+    const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    const TASA_POR_CARRIL = 1.8;
 
-        const d = last.delta_estandar;
-        const t = document.getElementById("trend");
-        if (d === null || d === undefined) {
-          t.textContent = "Primer registro guardado (en el próximo corte se compara el avance).";
-        } else if (d > 0) {
-          t.innerHTML = `En las últimas ~2 h la fila estándar <strong class="up">subió +${d} min</strong>.`;
-        } else if (d < 0) {
-          t.innerHTML = `En las últimas ~2 h la fila estándar <strong class="down">bajó ${d} min</strong>.`;
-        } else {
-          t.innerHTML = `En las últimas ~2 h la fila estándar <strong class="flat">se mantuvo igual</strong>.`;
+    async function cargar() {
+      try {
+        const res = await fetch('data.json?t=' + Date.now());
+        const data = await res.json();
+        if (!data || !data.length) return;
+
+        const ultimo = data[data.length - 1];
+        const carriles = ultimo.carriles || 4;
+        document.getElementById('actual').textContent = `${ultimo.minutos} min`;
+        document.getElementById('carros').textContent = `~${Math.round(ultimo.minutos * carriles * TASA_POR_CARRIL)} autos`;
+
+        if (data.length >= 2) {
+          const previo = data[data.length - 2];
+          const dif = ultimo.minutos - previo.minutos;
+          const txt = dif > 0 ? `+${dif} min (subiendo)` : dif < 0 ? `${dif} min (bajando)` : 'Estable';
+          document.getElementById('velocidad').textContent = txt;
         }
 
-        const list = document.getElementById("list");
-        list.innerHTML = rows.slice().reverse().slice(0, 24).map(r => `
-          <div class="row">
-            <span>${r.timestamp}</span>
-            <span>Std: <b>${fmt(r.estandar_min)}</b> · Ready: ${fmt(r.ready_min)} · S: ${fmt(r.sentri_min)}</span>
-          </div>
-        `).join("");
-      })
-      .catch(() => {
-        document.getElementById("updated").textContent = "Aún no se genera data.json. Corre el workflow en Actions.";
-      });
+        const porDia = {}, porHora = {}, hoy = new Date().getDay(), porHoraHoy = {};
+        data.forEach(r => {
+          const f = new Date(r.fecha);
+          const d = f.getDay(), h = f.getHours();
+          (porDia[d] ||= []).push(r.minutos);
+          (porHora[h] ||= []).push(r.minutos);
+          if (d === hoy) (porHoraHoy[h] ||= []).push(r.minutos);
+        });
+
+        const prom = arr => arr.reduce((a, b) => a + b, 0) / arr.length;
+
+        const diaMax = Object.entries(porDia).sort((a, b) => prom(b[1]) - prom(a[1]))[0];
+        if (diaMax) document.getElementById('diaPico').textContent = `${DIAS[diaMax[0]]} (${Math.round(prom(diaMax[1]))}m)`;
+
+        const horaMax = Object.entries(porHora).sort((a, b) => prom(b[1]) - prom(a[1]))[0];
+        if (horaMax) document.getElementById('horaPico').textContent = `${horaMax[0]}:00 (${Math.round(prom(horaMax[1]))}m)`;
+
+        const horaMinHoy = Object.entries(porHoraHoy).sort((a, b) => prom(a[1]) - prom(b[1]))[0];
+        if (horaMinHoy) document.getElementById('mejorHoy').textContent = `${horaMinHoy[0]}:00 (${Math.round(prom(horaMinHoy[1]))}m)`;
+
+        const labels = Array.from({ length: 24 }, (_, i) => `${i}:00`);
+        const valores = labels.map((_, i) => porHora[i] ? Math.round(prom(porHora[i])) : null);
+
+        new Chart(document.getElementById('graficaHoras'), {
+          type: 'bar',
+          data: { labels, datasets: [{ label: 'Promedio (min)', data: valores, backgroundColor: '#3b82f6' }] },
+          options: { scales: { y: { beginAtZero: true } } }
+        });
+      } catch (e) {
+        console.error("Error al cargar los datos:", e);
+      }
+    }
+    cargar();
   </script>
 </body>
 </html>
