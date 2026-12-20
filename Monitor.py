@@ -1,17 +1,15 @@
-import json
-import os
+import json, os
 import urllib.request
 from datetime import datetime, timezone, timedelta
 
 API_URL = "https://bwt.cbp.gov/api/bwtnew"
 DATA_FILE = "data.json"
-END_DATE = "2027-01-04"
 JUAREZ_TZ = timezone(timedelta(hours=-7))
 
 def parse_minutes(lane_dict):
     if not isinstance(lane_dict, dict):
         return None
-    val = str(lane_dict.get("delay_minutes", "")).strip()
+    val = str(lane_dict.get("delay_minutes", ""))
     return int(val) if val.isdigit() else None
 
 def get_zaragoza_data():
@@ -20,56 +18,47 @@ def get_zaragoza_data():
         headers={"User-Agent": "PuenteZaragozaMonitor/1.0"}
     )
     with urllib.request.urlopen(req, timeout=20) as resp:
-        ports = json.loads(resp.read().decode("utf-8"))
-
+        ports = json.loads(resp.read().decode('utf-8'))
+    
     for p in ports:
         port_num = str(p.get("port_number", ""))
-        crossing = str(p.get("crossing_name", "")).lower()
-        if port_num == "240203" or "ysleta" in crossing:
-            pv = p.get("passenger_vehicle_lanes", {}) or {}
-            return {
-                "estado": p.get("port_status", "Desconocido"),
-                "estandar_min": parse_minutes(pv.get("standard_lanes")),
-                "ready_min": parse_minutes(pv.get("ready_lanes")),
-                "sentri_min": parse_minutes(pv.get("NEXUS_SENTRI_lanes")),
-                "carriles_estandar": (pv.get("standard_lanes") or {}).get("lanes_open", ""),
-                "carriles_ready": (pv.get("ready_lanes") or {}).get("lanes_open", ""),
-                "actualizacion_cbp": p.get("date", ""),
-            }
+        if port_num == "240203":
+            lanes = p.get("passenger_vehicles", {}).get("standard_lanes", [])
+            for l in lanes:
+                if l.get("lane_name") == "Ready Lane":
+                    return parse_minutes(l)
     return None
 
 def main():
-    now_local = datetime.now(JUAREZ_TZ)
-    if now_local.strftime("%Y-%m-%d") > END_DATE:
-        print("Fecha límite alcanzada.")
+    minutos = get_zaragoza_data()
+    if minutos is None:
+        print("No se pudo obtener el tiempo de espera.")
         return
 
-    history = []
+    ahora = datetime.now(JUAREZ_TZ).isoformat(timespec='minutes')
+    
+    historial = []
     if os.path.exists(DATA_FILE):
-        with open(DATA_FILE, "r", encoding="utf-8") as f:
+        with open(DATA_FILE, 'r', encoding='utf-8') as f:
             try:
-                history = json.load(f)
+                historial = json.load(f)
+                if not isinstance(historial, list):
+                    historial = []
             except json.JSONDecodeError:
-                history = []
+                historial = []
 
-    current = get_zaragoza_data()
-    if not current:
-        return
+    historial.append({
+        "fecha": ahora,
+        "minutos": minutos,
+        "carriles": 4
+    })
 
-    prev = history[-1] if history else None
-    delta_estandar = None
-    if prev and current["estandar_min"] is not None and prev.get("estandar_min") is not None:
-        delta_estandar = current["estandar_min"] - prev["estandar_min"]
+    historial = historial[-1500:]
 
-    entry = {
-        "timestamp": now_local.strftime("%Y-%m-%d %H:%M"),
-        **current,
-        "delta_estandar": delta_estandar,
-    }
-    history.append(entry)
-    history = history[-200:]
-    with open(DATA_FILE, "w", encoding="utf-8") as f:
-        json.dump(history, f, ensure_ascii=False, indent=2)
+    with open(DATA_FILE, 'w', encoding='utf-8') as f:
+        json.dump(historial, f, indent=2)
+    
+    print(f"Guardado: {ahora} - {minutos} min")
 
 if __name__ == "__main__":
     main()
