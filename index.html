@@ -6,9 +6,12 @@
   <title>Monitor Puente Zaragoza</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
+    * {
+      box-sizing: border-box;
+    }
     body {
       margin: 0;
-      padding: 20px;
+      padding: 16px;
       background-color: #111315;
       color: #f3f4f6;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -18,39 +21,141 @@
       margin: 0 auto;
     }
     h1 {
-      font-size: 1.5rem;
-      margin-bottom: 16px;
+      font-size: 1.45rem;
+      margin: 0 0 14px 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background-color: #1a1d21;
+      border: 1px solid #2b2f36;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .stat-label {
+      color: #9ca3af;
+      font-size: 0.78rem;
+      margin-bottom: 6px;
+    }
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #f9fafb;
+    }
+    .stat-sub {
+      font-size: 0.75rem;
+      color: #6b7280;
+      margin-top: 4px;
     }
     .card {
       background-color: #1a1d21;
       border: 1px solid #2b2f36;
       border-radius: 10px;
       padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      font-size: 1rem;
+      margin: 0 0 10px 0;
+      color: #e5e7eb;
     }
     .mensaje {
       color: #9ca3af;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       margin-top: 10px;
+    }
+    .picos-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .picos-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: #141619;
+      border: 1px solid #262a31;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+    }
+    .pico-badge {
+      color: #fbbf24;
+      font-weight: 700;
     }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>Monitor Puente Zaragoza</h1>
+
+    <div class="grid">
+      <div class="stat-card">
+        <div class="stat-label">Espera actual</div>
+        <div id="esperaActual" class="stat-value">--</div>
+        <div id="carrilesInfo" class="stat-sub">Carriles: --</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Carros aprox.</div>
+        <div id="carrosAprox" class="stat-value">--</div>
+        <div class="stat-sub">Estimación por carril</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Velocidad de fila</div>
+        <div id="velocidadFila" class="stat-value">--</div>
+        <div id="velocidadSub" class="stat-sub">Tendencia reciente</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Mejor día</div>
+        <div id="mejorDia" class="stat-value">--</div>
+        <div id="mejorDiaSub" class="stat-sub">Promedio más bajo</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Mejor hora</div>
+        <div id="mejorHora" class="stat-value">--</div>
+        <div id="mejorHoraSub" class="stat-sub">Promedio más bajo</div>
+      </div>
+    </div>
+
     <div class="card">
       <canvas id="grafica"></canvas>
       <div id="estado" class="mensaje">Cargando datos...</div>
     </div>
+
+    <div class="card">
+      <h2>Top 3 picos de la fila</h2>
+      <ul id="topPicosList" class="picos-list">
+        <li>Esperando más registros...</li>
+      </ul>
+    </div>
   </div>
 
   <script>
+    const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+    function formatearFecha(fechaStr) {
+      const f = new Date(fechaStr);
+      return f.toLocaleString('es-MX', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+    }
+
     async function cargarGrafica() {
       const estado = document.getElementById('estado');
       try {
         const res = await fetch('./data.json?t=' + Date.now());
         const raw = await res.json();
 
-        // Filtrar datos válidos (-1 se ignora) y mantener hasta 1,700
         const datos = raw
           .filter(d => d && typeof d.minutos === 'number' && d.minutos >= 0)
           .slice(-1700);
@@ -60,95 +165,65 @@
           return;
         }
 
-        estado.textContent = `Mostrando ${datos.length} registro(s). Último: ${datos[datos.length - 1].fecha.replace('T', ' ')} (${datos[datos.length - 1].minutos} min).`;
+        const ultimo = datos[datos.length - 1];
+        const carriles = typeof ultimo.carriles === 'number' && ultimo.carriles > 0 ? ultimo.carriles : 1;
 
-        const labels = datos.map(d => {
-          const f = new Date(d.fecha);
-          return f.toLocaleString('es-MX', {
-            day: '2-digit',
-            month: 'short',
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false
-          });
-        });
+        // Espera actual
+        document.getElementById('esperaActual').textContent = `${ultimo.minutos} min`;
+        document.getElementById('carrilesInfo').textContent = `Carriles abiertos: ${ultimo.carriles ?? '--'}`;
 
-        const valores = datos.map(d => d.minutos);
+        // Carros aproximados (~0.85 carros/min por carril, aprox 50 carros por hora por caseta)
+        const carrosEst = Math.round(ultimo.minutos * carriles * 0.85);
+        document.getElementById('carrosAprox').textContent = `~${carrosEst}`;
 
-        // Detectar picos locales y quedarse con los 6 más altos para no saturar
-        const picos = [];
-        for (let i = 1; i < valores.length - 1; i++) {
-          if (valores[i] > valores[i - 1] && valores[i] >= valores[i + 1] && valores[i] > 0) {
-            picos.push({ index: i, valor: valores[i], label: labels[i] });
+        // Velocidad / tendencia de la fila
+        const velEl = document.getElementById('velocidadFila');
+        const velSub = document.getElementById('velocidadSub');
+        if (datos.length >= 2) {
+          const prev = datos[datos.length - 2].minutos;
+          const diff = ultimo.minutos - prev;
+          if (diff <= -10) {
+            velEl.textContent = 'Bajando rápido';
+            velSub.textContent = `${diff} min vs lectura anterior`;
+          } else if (diff < 0) {
+            velEl.textContent = 'Avanzando bien';
+            velSub.textContent = `${diff} min vs lectura anterior`;
+          } else if (diff === 0) {
+            velEl.textContent = 'Estable';
+            velSub.textContent = 'Sin cambios vs anterior';
+          } else if (diff < 10) {
+            velEl.textContent = 'Subiendo leve';
+            velSub.textContent = `+${diff} min vs lectura anterior`;
+          } else {
+            velEl.textContent = 'Poniéndose lenta';
+            velSub.textContent = `+${diff} min vs lectura anterior`;
           }
+        } else {
+          velEl.textContent = 'En espera';
+          velSub.textContent = 'Se ocupan 2+ registros';
         }
-        const topPicos = picos
-          .sort((a, b) => b.valor - a.valor)
-          .slice(0, 6);
-        const topIndices = new Set(topPicos.map(p => p.index));
 
-        // Plugin para dibujar la etiqueta pequeña sobre cada pico
-        const etiquetaPicosPlugin = {
-          id: 'etiquetaPicos',
-          afterDatasetsDraw(chart) {
-            const { ctx } = chart;
-            const meta = chart.getDatasetMeta(0);
-            ctx.save();
-            ctx.font = '10px sans-serif';
-            ctx.fillStyle = '#fbbf24';
-            ctx.textAlign = 'center';
-
-            topPicos.forEach(p => {
-              const punto = meta.data[p.index];
-              if (!punto) return;
-              ctx.fillText(`${p.label} (${p.valor}m)`, punto.x, punto.y - 10);
-            });
-            ctx.restore();
-          }
-        };
-
-        new Chart(document.getElementById('grafica'), {
-          type: 'line',
-          data: {
-            labels,
-            datasets: [{
-              label: 'Espera (min)',
-              data: valores,
-              borderColor: '#3b82f6',
-              backgroundColor: 'rgba(59, 130, 246, 0.15)',
-              borderWidth: 2,
-              fill: true,
-              tension: 0.2,
-              pointRadius: valores.map((_, i) => topIndices.has(i) ? 4 : 0),
-              pointBackgroundColor: '#fbbf24'
-            }]
-          },
-          options: {
-            responsive: true,
-            interaction: { mode: 'index', intersect: false },
-            scales: {
-              x: {
-                ticks: { maxTicksLimit: 8, color: '#9ca3af' },
-                grid: { color: 'rgba(255,255,255,0.05)' }
-              },
-              y: {
-                beginAtZero: true,
-                ticks: { color: '#9ca3af' },
-                grid: { color: 'rgba(255,255,255,0.08)' }
-              }
-            },
-            plugins: {
-              legend: { labels: { color: '#e5e7eb' } }
-            }
-          },
-          plugins: [etiquetaPicosPlugin]
+        // Mejor día y mejor hora según promedios históricos
+        const porDia = {};
+        const porHora = {};
+        datos.forEach(d => {
+          const f = new Date(d.fecha);
+          const dia = f.getDay();
+          const hora = f.getHours();
+          if (!porDia[dia]) porDia[dia] = [];
+          if (!porHora[hora]) porHora[hora] = [];
+          porDia[dia].push(d.minutos);
+          porHora[hora].push(d.minutos);
         });
-      } catch (err) {
-        estado.textContent = 'Error al cargar data.json: ' + err.message;
-      }
-    }
 
-    cargarGrafica();
-  </script>
-</body>
-</html>
+        let mejorDia = null;
+        let minPromDia = Infinity;
+        Object.entries(porDia).forEach(([dia, vals]) => {
+          const prom = vals.reduce((a, b) => a + b, 0) / vals.length;
+          if (prom < minPromDia) {
+            minPromDia = prom;
+            mejorDia = Number(dia);
+          }
+        });
+        if (mejorDia !== null) {
+          document.getElementById('mejorDia').textContent = DIAS[mejorDia];
