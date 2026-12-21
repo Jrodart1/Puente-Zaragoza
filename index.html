@@ -225,5 +225,115 @@
             mejorDia = Number(dia);
           }
         });
-        if (mejorDia !== null) {
+                if (mejorDia !== null) {
           document.getElementById('mejorDia').textContent = DIAS[mejorDia];
+          document.getElementById('mejorDiaSub').textContent = `Prom: ${Math.round(minPromDia)} min`;
+        }
+
+        let mejorHora = null;
+        let minPromHora = Infinity;
+        Object.entries(porHora).forEach(([hora, vals]) => {
+          const prom = vals.reduce((a, b) => a + b, 0) / vals.length;
+          if (prom < minPromHora) {
+            minPromHora = prom;
+            mejorHora = Number(hora);
+          }
+        });
+        if (mejorHora !== null) {
+          const hTxt = String(mejorHora).padStart(2, '0') + ':00';
+          document.getElementById('mejorHora').textContent = hTxt;
+          document.getElementById('mejorHoraSub').textContent = `Prom: ${Math.round(minPromHora)} min`;
+        }
+
+        // Top 3 picos (si aún hay pocos datos, ordena por minutos)
+        const labels = datos.map(d => formatearFecha(d.fecha));
+        const valores = datos.map(d => d.minutos);
+
+        const picosLocales = [];
+        for (let i = 1; i < valores.length - 1; i++) {
+          if (valores[i] > valores[i - 1] && valores[i] >= valores[i + 1] && valores[i] > 0) {
+            picosLocales.push({ index: i, valor: valores[i], label: labels[i] });
+          }
+        }
+
+        const basePicos = picosLocales.length
+          ? picosLocales
+          : datos.map((d, i) => ({ index: i, valor: d.minutos, label: labels[i] }));
+
+        const top3 = [...basePicos].sort((a, b) => b.valor - a.valor).slice(0, 3);
+        const topIndices = new Set(top3.map(p => p.index));
+
+        const listaEl = document.getElementById('topPicosList');
+        listaEl.innerHTML = top3.map((p, idx) => `
+          <li>
+            <span>#${idx + 1} — ${p.label}</span>
+            <span class="pico-badge">${p.valor} min</span>
+          </li>
+        `).join('');
+
+        estado.textContent = `Mostrando ${datos.length} registro(s). Último: ${ultimo.fecha.replace('T', ' ')} (${ultimo.minutos} min).`;
+
+        const etiquetaPicosPlugin = {
+          id: 'etiquetaPicos',
+          afterDatasetsDraw(chart) {
+            const { ctx } = chart;
+            const meta = chart.getDatasetMeta(0);
+            ctx.save();
+            ctx.font = '10px sans-serif';
+            ctx.fillStyle = '#fbbf24';
+            ctx.textAlign = 'center';
+
+            top3.forEach(p => {
+              const punto = meta.data[p.index];
+              if (!punto) return;
+              ctx.fillText(`${p.label} (${p.valor}m)`, punto.x, punto.y - 10);
+            });
+            ctx.restore();
+          }
+        };
+
+        new Chart(document.getElementById('grafica'), {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: 'Espera (min)',
+              data: valores,
+              borderColor: '#3b82f6',
+              backgroundColor: 'rgba(59, 130, 246, 0.15)',
+              borderWidth: 2,
+              fill: true,
+              tension: 0.2,
+              pointRadius: valores.map((_, i) => topIndices.has(i) ? 4 : 0),
+              pointBackgroundColor: '#fbbf24'
+            }]
+          },
+          options: {
+            responsive: true,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+              x: {
+                ticks: { maxTicksLimit: 8, color: '#9ca3af' },
+                grid: { color: 'rgba(255,255,255,0.05)' }
+              },
+              y: {
+                beginAtZero: true,
+                ticks: { color: '#9ca3af' },
+                grid: { color: 'rgba(255,255,255,0.08)' }
+              }
+            },
+            plugins: {
+              legend: { labels: { color: '#e5e7eb' } }
+            }
+          },
+          plugins: [etiquetaPicosPlugin]
+        });
+      } catch (err) {
+        estado.textContent = 'Error al cargar data.json: ' + err.message;
+      }
+    }
+
+    cargarGrafica();
+  </script>
+</body>
+</html>
