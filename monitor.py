@@ -16,26 +16,40 @@ def get_zaragoza_data():
         with urllib.request.urlopen(req, timeout=15) as resp:
             ports = json.loads(resp.read().decode("utf-8"))
 
+        print(f"Puertos recibidos de CBP: {len(ports)}")
+
         for p in ports:
             port_num = str(p.get("port_number", ""))
             crossing = str(p.get("crossing_name", "")).lower()
             port_name = str(p.get("port_name", "")).lower()
 
-            # ID oficial o nombre para El Paso - Ysleta (Zaragoza)
             if (
                 port_num == "06240203"
                 or "ysleta" in crossing
                 or "zaragoza" in crossing
                 or "ysleta" in port_name
             ):
-                lanes = p.get("passenger_vehicles", {}).get("standard_lanes", {})
+                print("Puerto encontrado:", port_num, "|", p.get("port_name"), "|", p.get("crossing_name"))
+
+                pv = p.get("passenger_vehicle_lanes") or p.get("passenger_vehicles") or {}
+                lanes = pv.get("standard_lanes") or {}
                 delay = lanes.get("delay_minutes")
                 open_lanes = lanes.get("lanes_open")
+                status = str(lanes.get("operational_status", "")).lower()
 
-                if delay not in (None, ""):
-                    minutos = int(delay)
-                    carriles = int(open_lanes) if open_lanes not in (None, "") else 0
-                    return minutos, carriles
+                print(f"Datos crudos standard_lanes: delay={delay!r}, lanes_open={open_lanes!r}, status={status!r}")
+
+                carriles = int(open_lanes) if str(open_lanes).isdigit() else 0
+
+                if str(delay).isdigit():
+                    return int(delay), carriles
+                if "no delay" in status:
+                    return 0, carriles
+
+                print("Estructura completa de pv:", pv)
+                return None, None
+
+        print("No se encontró Ysleta/Zaragoza en la lista de puertos.")
     except Exception as e:
         print(f"Error al consultar la API: {e}")
     return None, None
