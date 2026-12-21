@@ -1,85 +1,95 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <title>Monitor Puente Zaragoza</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 20px auto; padding: 0 15px; background: #111; color: #eee; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 20px 0; }
-    .card { background: #1e1e1e; padding: 15px; border-radius: 10px; border: 1px solid #333; }
-    .card h3 { margin: 0 0 8px; font-size: 13px; color: #aaa; }
-    .card p { margin: 0; font-size: 20px; font-weight: bold; }
-    canvas { background: #1e1e1e; border-radius: 10px; padding: 10px; width: 100% !important; }
-  </style>
-</head>
-<body>
-  <h1>Monitor Puente Zaragoza</h1>
-  <div class="grid">
-    <div class="card"><h3>Espera actual</h3><p id="actual">--</p></div>
-    <div class="card"><h3>Carros aprox.</h3><p id="carros">--</p></div>
-    <div class="card"><h3>Velocidad de fila</h3><p id="velocidad">--</p></div>
-    <div class="card"><h3>Día más concurrido</h3><p id="diaPico">--</p></div>
-    <div class="card"><h3>Hora pico</h3><p id="horaPico">--</p></div>
-    <div class="card"><h3>Mejor hora hoy</h3><p id="mejorHoy">--</p></div>
-  </div>
-  <canvas id="graficaHoras"></canvas>
+async function cargarGrafica() {
+  const res = await fetch('./data.json?t=' + Date.now());
+  const raw = await res.json();
 
-  <script>
-    const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-    const TASA_POR_CARRIL = 1.8;
+  // Filtrar datos válidos (-1 se ignora) y mantener hasta 1,700
+  const datos = raw
+    .filter(d => d && typeof d.minutos === 'number' && d.minutos >= 0)
+    .slice(-1700);
 
-    async function cargar() {
-      try {
-        const res = await fetch('data.json?t=' + Date.now());
-        const data = await res.json();
-        if (!data || !data.length) return;
+  if (!datos.length) return;
 
-        const ultimo = data[data.length - 1];
-        const carriles = ultimo.carriles || 4;
-        document.getElementById('actual').textContent = `${ultimo.minutos} min`;
-        document.getElementById('carros').textContent = `~${Math.round(ultimo.minutos * carriles * TASA_POR_CARRIL)} autos`;
+  const labels = datos.map(d => {
+    const f = new Date(d.fecha);
+    return f.toLocaleString('es-MX', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    });
+  });
 
-        if (data.length >= 2) {
-          const previo = data[data.length - 2];
-          const dif = ultimo.minutos - previo.minutos;
-          const txt = dif > 0 ? `+${dif} min (subiendo)` : dif < 0 ? `${dif} min (bajando)` : 'Estable';
-          document.getElementById('velocidad').textContent = txt;
-        }
+  const valores = datos.map(d => d.minutos);
 
-        const porDia = {}, porHora = {}, hoy = new Date().getDay(), porHoraHoy = {};
-        data.forEach(r => {
-          const f = new Date(r.fecha);
-          const d = f.getDay(), h = f.getHours();
-          (porDia[d] ||= []).push(r.minutos);
-          (porHora[h] ||= []).push(r.minutos);
-          if (d === hoy) (porHoraHoy[h] ||= []).push(r.minutos);
-        });
-
-        const prom = arr => arr.reduce((a, b) => a + b, 0) / arr.length;
-
-        const diaMax = Object.entries(porDia).sort((a, b) => prom(b[1]) - prom(a[1]))[0];
-        if (diaMax) document.getElementById('diaPico').textContent = `${DIAS[diaMax[0]]} (${Math.round(prom(diaMax[1]))}m)`;
-
-        const horaMax = Object.entries(porHora).sort((a, b) => prom(b[1]) - prom(a[1]))[0];
-        if (horaMax) document.getElementById('horaPico').textContent = `${horaMax[0]}:00 (${Math.round(prom(horaMax[1]))}m)`;
-
-        const horaMinHoy = Object.entries(porHoraHoy).sort((a, b) => prom(a[1]) - prom(b[1]))[0];
-        if (horaMinHoy) document.getElementById('mejorHoy').textContent = `${horaMinHoy[0]}:00 (${Math.round(prom(horaMinHoy[1]))}m)`;
-
-        const labels = Array.from({ length: 24 }, (_, i) => `${i}:00`);
-        const valores = labels.map((_, i) => porHora[i] ? Math.round(prom(porHora[i])) : null);
-
-        new Chart(document.getElementById('graficaHoras'), {
-          type: 'bar',
-          data: { labels, datasets: [{ label: 'Promedio (min)', data: valores, backgroundColor: '#3b82f6' }] },
-          options: { scales: { y: { beginAtZero: true } } }
-        });
-      } catch (e) {
-        console.error("Error al cargar los datos:", e);
-      }
+  // Detectar picos locales y quedarse con los 6 más altos para no saturar
+  const picos = [];
+  for (let i = 1; i < valores.length - 1; i++) {
+    if (valores[i] > valores[i - 1] && valores[i] >= valores[i + 1] && valores[i] > 0) {
+      picos.push({ index: i, valor: valores[i], label: labels[i] });
     }
-    cargar();
-  </script>
-</body>
-</html>
+  }
+  const topPicos = picos
+    .sort((a, b) => b.valor - a.valor)
+    .slice(0, 6);
+  const topIndices = new Set(topPicos.map(p => p.index));
+
+  // Plugin para dibujar la etiqueta pequeña sobre cada pico
+  const etiquetaPicosPlugin = {
+    id: 'etiquetaPicos',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      const meta = chart.getDatasetMeta(0);
+      ctx.save();
+      ctx.font = '10px sans-serif';
+      ctx.fillStyle = '#fbbf24';
+      ctx.textAlign = 'center';
+
+      topPicos.forEach(p => {
+        const punto = meta.data[p.index];
+        if (!punto) return;
+        ctx.fillText(`${p.label} (${p.valor}m)`, punto.x, punto.y - 10);
+      });
+      ctx.restore();
+    }
+  };
+
+  new Chart(document.getElementById('grafica'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Espera (min)',
+        data: valores,
+        borderColor: '#3b82f6',
+        backgroundColor: 'rgba(59, 130, 246, 0.15)',
+        borderWidth: 2,
+        fill: true,
+        tension: 0.2,
+        pointRadius: valores.map((_, i) => topIndices.has(i) ? 4 : 0),
+        pointBackgroundColor: '#fbbf24'
+      }]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: {
+          ticks: { maxTicksLimit: 8, color: '#9ca3af' },
+          grid: { color: 'rgba(255,255,255,0.05)' }
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { color: '#9ca3af' },
+          grid: { color: 'rgba(255,255,255,0.08)' }
+        }
+      },
+      plugins: {
+        legend: { labels: { color: '#e5e7eb' } }
+      }
+    },
+    plugins: [etiquetaPicosPlugin]
+  });
+}
+
+cargarGrafica();
