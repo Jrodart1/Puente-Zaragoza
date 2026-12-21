@@ -49,7 +49,7 @@ def main():
                 historial = []
 
     historial.append({"fecha": ahora, "minutos": minutos, "carriles": 4})
-    historial = historial[-100:]
+    historial = historial[-1700:]
 
     with open(DATA_FILE, "w", encoding="utf-8") as f:
         json.dump(historial, f, indent=2)
