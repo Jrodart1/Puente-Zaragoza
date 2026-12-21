@@ -18,23 +18,34 @@ def get_zaragoza_data():
 
         for p in ports:
             port_num = str(p.get("port_number", ""))
-            # ID oficial para El Paso - Ysleta (Zaragoza)
-            if port_num == "06240203":
-                comm_delays = p.get("passenger_vehicles", {}).get("standard_hours", {})
-                delay = comm_delays.get("delay_minutes")
-                if delay is not None:
-                    return delay
+            crossing = str(p.get("crossing_name", "")).lower()
+            port_name = str(p.get("port_name", "")).lower()
+
+            # ID oficial o nombre para El Paso - Ysleta (Zaragoza)
+            if (
+                port_num == "06240203"
+                or "ysleta" in crossing
+                or "zaragoza" in crossing
+                or "ysleta" in port_name
+            ):
+                lanes = p.get("passenger_vehicles", {}).get("standard_lanes", {})
+                delay = lanes.get("delay_minutes")
+                open_lanes = lanes.get("lanes_open")
+
+                if delay not in (None, ""):
+                    minutos = int(delay)
+                    carriles = int(open_lanes) if open_lanes not in (None, "") else 0
+                    return minutos, carriles
     except Exception as e:
         print(f"Error al consultar la API: {e}")
-    return None
+    return None, None
 
 
 def main():
-    minutos = get_zaragoza_data()
-    # Si falla la consulta, usamos -1 para indicar que no hay datos disponibles pero crear el archivo
+    minutos, carriles = get_zaragoza_data()
     if minutos is None:
-        minutos = -1
-        print("No se pudo obtener el tiempo de espera. Se registrará valor de respaldo.")
+        print("No se pudo obtener el tiempo de espera. No se guardará registro.")
+        return
 
     ahora = datetime.now(JUAREZ_TZ).strftime("%Y-%m-%dT%H:%M")
 
@@ -48,13 +59,13 @@ def main():
             except json.JSONDecodeError:
                 historial = []
 
-    historial.append({"fecha": ahora, "minutos": minutos, "carriles": 4})
+    historial.append({"fecha": ahora, "minutos": minutos, "carriles": carriles})
     historial = historial[-1700:]
 
     with open(DATA_FILE, "w", encoding="utf-8") as f:
         json.dump(historial, f, indent=2)
 
-    print(f"Guardado exitoso: {ahora} - {minutos} min")
+    print(f"Guardado exitoso: {ahora} - {minutos} min ({carriles} carriles)")
 
 
 if __name__ == "__main__":
