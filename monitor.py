@@ -3,99 +3,100 @@ import os
 import urllib.request
 from datetime import datetime, timezone, timedelta
 
-API_URL = "https://bwt.cbp.gov/api/bwtnew"
-DATA_FILE = "data.json"
-JUAREZ_TZ = timezone(timedelta(hours=-7))
+URL = "https://bwt.cbp.gov/api/bwtnew"
+ARCHIVO = "data.json"
+MAX_REGISTROS = 3400
+
+# Códigos de puerto CBP (Juárez - El Paso)
+PUENTES = {
+    "zaragoza": {"codigo": "240203", "nombre": "Zaragoza (Ysleta)"},
+    "libre": {"codigo": "240202", "nombre": "Libre (Córdova-Américas)"},
+    "santafe": {"codigo": "240201", "nombre": "Santa Fe (Paso del Norte)"},
+}
+
+# Hora local de Ciudad Juárez (UTC-7 en diciembre / MST)
+TZ_LOCAL = timezone(timedelta(hours=-7))
 
 
-def extraer_datos_carril(lanes):
-  if not lanes:
-    return None, None
-  delay = lanes.get("delay_minutes")
-  open_lanes = lanes.get("lanes_open")
-  status = str(lanes.get("operational_status", "")).lower()
+def parsear_carril(bloque):
+    """Extrae minutos de espera y carriles abiertos de un bloque JSON de CBP."""
+    if not bloque or not isinstance(bloque, dict):
+        return None
+    estado = str(bloque.get("operational_status", "")).lower()
+    if "closed" in estado or "no delay" in estado:
+        delay = bloque.get("delay_minutes")
+        if "closed" in estado:
+            return {"minutos": None, "carriles": 0, "estado": "Cerrado"}
+    try:
+        minutos = int(bloque.get("delay_minutes"))
+    except (TypeError, ValueError):
+        minutos = None
 
-  carriles = int(open_lanes) if str(open_lanes).isdigit() else 0
+    try:
+        carriles = int(bloque.get("lanes_open"))
+    except (TypeError, ValueError):
+        carriles = 0
 
-  if str(delay).isdigit():
-    return int(delay), carriles
-  if "no delay" in status:
-    return 0, carriles
-  return None, None
+    return {
+        "minutos": minutos,
+        "carriles": carriles,
+        "estado": bloque.get("operational_status", "N/A"),
+    }
 
 
-def get_zaragoza_data():
-  try:
+def extraer_datos_puente(port_data):
+    veh = port_data.get("passenger_vehicle_lanes", {}) or {}
+    ped = port_data.get("pedestrian_lanes", {}) or {}
+
+    return {
+        "standard": parsear_carril(veh.get("standard_lanes")),
+        "ready": parsear_carril(veh.get("ready_lanes")),
+        "sentri": parsear_carril(veh.get("NEXUS_SENTRI_lanes")),
+        "peatonal": parsear_carril(ped.get("standard_lanes")),
+    }
+
+
+def obtener_cbp():
     req = urllib.request.Request(
-        API_URL, headers={"User-Agent": "PuenteZaragozaMonitor"}
+        URL,
+        headers={"User-Agent": "MonitorPuentesJuarez/1.0"},
     )
-    with urllib.request.urlopen(req, timeout=15) as resp:
-      ports = json.loads(resp.read().decode("utf-8"))
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        return json.loads(resp.read().decode("utf-8"))
 
-    for p in ports:
-      port_num = str(p.get("port_number", ""))
-      crossing = str(p.get("crossing_name", "")).lower()
-      port_name = str(p.get("port_name", "")).lower()
 
-      if (
-          port_num == "240203"
-          or "ysleta" in crossing
-          or "zaragoza" in crossing
-          or "ysleta" in port_name
-      ):
-        pv = (
-            p.get("passenger_vehicle_lanes")
-            or p.get("passenger_vehicles")
-            or {}
-        )
-
-        # 1. Intentar standard_lanes
-        minutos, carriles = extraer_datos_carril(pv.get("standard_lanes"))
-        if minutos is not None:
-          return minutos, carriles, "standard"
-
-        # 2. Si standard está cerrado/vacío, usar ready_lanes
-        minutos, carriles = extraer_datos_carril(pv.get("ready_lanes"))
-        if minutos is not None:
-          return minutos, carriles, "ready"
-
-        return None, None, None
-
-    print("No se encontró Ysleta/Zaragoza en la lista de puertos.")
-  except Exception as e:
-    print(f"Error al consultar la API: {e}")
-  return None, None, None
+def cargar_historial():
+    if not os.path.exists(ARCHIVO):
+        return []
+    try:
+        with open(ARCHIVO, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return data if isinstance(data, list) else []
+    except Exception:
+        return []
 
 
 def main():
-  minutos, carriles, tipo = get_zaragoza_data()
-  if minutos is None:
-    print("No se pudo obtener el tiempo de espera. No se guardará registro.")
-    return
+    ahora = datetime.now(TZ_LOCAL).strftime("%Y-%m-%dT%H:%M")
+    respuesta = obtener_cbp()
 
-  ahora = datetime.now(JUAREZ_TZ).strftime("%Y-%m-%dT%H:%M")
+    mapa_puertos = {str(item.get("port_number")): item for item in respuesta}
 
-  historial = []
-  if os.path.exists(DATA_FILE):
-    with open(DATA_FILE, "r", encoding="utf-8") as f:
-      try:
-        historial = json.load(f)
-        if not isinstance(historial, list):
-          historial = []
-      except json.JSONDecodeError:
-        historial = []
+    registro = {"fecha": ahora, "puentes": {}}
+    for clave, info in PUENTES.items():
+        port_data = mapa_puertos.get(info["codigo"])
+        if port_data:
+            registro["puentes"][clave] = extraer_datos_puente(port_data)
 
-  historial.append({"fecha": ahora, "minutos": minutos, "carriles": carriles})
-  historial = historial[-1700:]
+    historial = cargar_historial()
+    historial.append(registro)
+    historial = historial[-MAX_REGISTROS:]
 
-  with open(DATA_FILE, "w", encoding="utf-8") as f:
-    json.dump(historial, f, indent=2)
+    with open(ARCHIVO, "w", encoding="utf-8") as f:
+        json.dump(historial, f, ensure_ascii=False, indent=2)
 
-  print(
-      f"Guardado exitoso ({tipo}): {ahora} - {minutos} min ({carriles}"
-      " carriles)"
-  )
+    print(f"Guardado {ahora}. Total registros: {len(historial)}")
 
 
 if __name__ == "__main__":
-  main()
+    main()
