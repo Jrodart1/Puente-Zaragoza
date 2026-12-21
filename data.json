@@ -377,5 +377,76 @@
         }
       }
     }
+  },
+  {
+    "fecha": "2026-12-21T14:15",
+    "puentes": {
+      "zaragoza": {
+        "standard": {
+          "minutos": null,
+          "carriles": 0,
+          "estado": "Cerrado"
+        },
+        "ready": {
+          "minutos": 65,
+          "carriles": 2,
+          "estado": "delay"
+        },
+        "sentri": {
+          "minutos": 5,
+          "carriles": 2,
+          "estado": "no delay"
+        },
+        "peatonal": {
+          "minutos": 15,
+          "carriles": 3,
+          "estado": "delay"
+        }
+      },
+      "libre": {
+        "standard": {
+          "minutos": 135,
+          "carriles": 1,
+          "estado": "delay"
+        },
+        "ready": {
+          "minutos": 135,
+          "carriles": 3,
+          "estado": "delay"
+        },
+        "sentri": {
+          "minutos": 2,
+          "carriles": 2,
+          "estado": "no delay"
+        },
+        "peatonal": {
+          "minutos": 20,
+          "carriles": 5,
+          "estado": "delay"
+        }
+      },
+      "santafe": {
+        "standard": {
+          "minutos": 120,
+          "carriles": 3,
+          "estado": "delay"
+        },
+        "ready": {
+          "minutos": 120,
+          "carriles": 10,
+          "estado": "delay"
+        },
+        "sentri": {
+          "minutos": null,
+          "carriles": 0,
+          "estado": "N/A"
+        },
+        "peatonal": {
+          "minutos": 10,
+          "carriles": 3,
+          "estado": "delay"
+        }
+      }
+    }
   }
 ]
