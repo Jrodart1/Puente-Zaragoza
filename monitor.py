@@ -1,5 +1,7 @@
 import json
 import os
+import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone, timedelta
 
@@ -65,13 +67,27 @@ def extraer_datos_puente(port_data):
     }
 
 
-def obtener_cbp():
+def obtener_cbp(intentos=3, espera=5):
     req = urllib.request.Request(
         URL,
         headers={"User-Agent": "MonitorPuentesJuarez/1.0"},
     )
-    with urllib.request.urlopen(req, timeout=25) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    for i in range(intentos):
+        try:
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            print(f"Intento {i + 1}/{intentos} falló con HTTP {e.code}: {e.reason}")
+            if e.code >= 500 and i < intentos - 1:
+                time.sleep(espera)
+                continue
+            return None
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+            print(f"Intento {i + 1}/{intentos} falló por conexión o formato: {e}")
+            if i < intentos - 1:
+                time.sleep(espera)
+                continue
+            return None
 
 
 def cargar_historial():
@@ -89,6 +105,10 @@ def main():
     ahora = datetime.now(TZ_LOCAL).strftime("%Y-%m-%dT%H:%M")
     respuesta = obtener_cbp()
 
+    if not respuesta:
+        print(f"[{ahora}] CBP no respondió correctamente tras varios intentos. No se actualizó {ARCHIVO}.")
+        return
+
     mapa_puertos = {str(item.get("port_number")): item for item in respuesta}
 
     registro = {"fecha": ahora, "puentes": {}}
@@ -96,6 +116,10 @@ def main():
         port_data = mapa_puertos.get(info["codigo"])
         if port_data:
             registro["puentes"][clave] = extraer_datos_puente(port_data)
+
+    if not registro["puentes"]:
+        print(f"[{ahora}] La respuesta de CBP no incluyó datos para los puentes configurados. No se actualizó {ARCHIVO}.")
+        return
 
     historial = cargar_historial()
     historial.append(registro)
