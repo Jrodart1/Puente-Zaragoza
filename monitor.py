@@ -5,7 +5,7 @@ from datetime import datetime, timezone, timedelta
 
 URL = "https://bwt.cbp.gov/api/bwtnew"
 ARCHIVO = "data.json"
-MAX_REGISTROS = 5200
+MAX_REGISTROS = 12960
 
 # Códigos de puerto CBP (Juárez - El Paso)
 PUENTES = {
@@ -102,7 +102,7 @@ def main():
     historial = historial[-MAX_REGISTROS:]
 
     with open(ARCHIVO, "w", encoding="utf-8") as f:
-        json.dump(historial, f, ensure_ascii=False, indent=2)
+        json.dump(historial, f, ensure_ascii=False, separators=(",", ":"))
 
     print(f"Guardado {ahora}. Total registros: {len(historial)}")
 
