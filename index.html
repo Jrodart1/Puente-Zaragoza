@@ -361,6 +361,13 @@
       });
     }
 
+    function formatearFechaCorta(fechaStr) {
+      const f = new Date(fechaStr);
+      const mm = String(f.getMonth() + 1).padStart(2, '0');
+      const dd = String(f.getDate()).padStart(2, '0');
+      return `${mm}/${dd}`;
+    }
+
     function calcularAntiguedad(fechaStr) {
       const ahora = Date.now();
       const ts = new Date(fechaStr).getTime();
@@ -595,7 +602,7 @@
         });
 
         todasFechas = [...new Set(todasFechas)].sort();
-        const labels = todasFechas.map(f => formatearFecha(f));
+        const labels = todasFechas.map(f => formatearFechaCorta(f));
         const maxVal = Math.max(...valoresMax, 10);
 
         const datasets = CLAVES_PUENTES
@@ -618,7 +625,13 @@
             interaction: { mode: 'index', intersect: false },
             scales: {
               x: {
-                ticks: { maxTicksLimit: 7, color: '#9ca3af' },
+                ticks: {
+                  maxTicksLimit: 10,
+                  minRotation: 90,
+                  maxRotation: 90,
+                  color: '#9ca3af',
+                  font: { size: 10 }
+                },
                 grid: { color: 'rgba(255,255,255,0.05)' }
               },
               y: {
@@ -644,18 +657,19 @@
         return;
       }
 
-      const labels = datosFiltrados.map(d => formatearFecha(d.fecha));
+      const labelsCortos = datosFiltrados.map(d => formatearFechaCorta(d.fecha));
+      const labelsCompletos = datosFiltrados.map(d => formatearFecha(d.fecha));
       const valores = datosFiltrados.map(d => d.minutos);
 
       const picosLocales = [];
       for (let i = 1; i < valores.length - 1; i++) {
         if (valores[i] > valores[i - 1] && valores[i] >= valores[i + 1] && valores[i] > 0) {
-          picosLocales.push({ index: i, valor: valores[i], label: labels[i] });
+          picosLocales.push({ index: i, valor: valores[i], label: labelsCompletos[i] });
         }
       }
       const basePicos = picosLocales.length
         ? picosLocales
-        : datosFiltrados.map((d, i) => ({ index: i, valor: d.minutos, label: labels[i] }));
+        : datosFiltrados.map((d, i) => ({ index: i, valor: d.minutos, label: labelsCompletos[i] }));
 
       const top3 = [...basePicos].sort((a, b) => b.valor - a.valor).slice(0, 3);
       const topIndices = new Set(top3.map(p => p.index));
@@ -672,7 +686,7 @@
       chartInstance = new Chart(document.getElementById('grafica'), {
         type: 'line',
         data: {
-          labels,
+          labels: labelsCortos,
           datasets: [{
             label: `${NOMBRES_PUENTES[puenteActual]} (min)`,
             data: valores,
@@ -690,7 +704,13 @@
           interaction: { mode: 'index', intersect: false },
           scales: {
             x: {
-              ticks: { maxTicksLimit: 7, color: '#9ca3af' },
+              ticks: {
+                maxTicksLimit: 10,
+                minRotation: 90,
+                maxRotation: 90,
+                color: '#9ca3af',
+                font: { size: 10 }
+              },
               grid: { color: 'rgba(255,255,255,0.05)' }
             },
             y: {
