@@ -20,11 +20,22 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
+      gap: 6px;
+      margin-bottom: 12px;
     }
     h1 { font-size: 1.4rem; margin: 0; }
     .subtitle { font-size: 0.78rem; color: #9ca3af; }
+    .disclaimer-top {
+      width: 100%;
+      font-size: 0.7rem;
+      color: #9ca3af;
+      background: #161920;
+      border: 1px solid #262a31;
+      border-radius: 8px;
+      padding: 6px 10px;
+      line-height: 1.35;
+      margin-top: 4px;
+    }
     .tabs {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -205,14 +216,14 @@
     .hm-empty { color: #4b5563; background: #14171d; }
     .hm-low { color: #86efac; background: rgba(34, 197, 94, 0.18); font-weight: 600; }
     .hm-mid { color: #fde047; background: rgba(234, 179, 8, 0.18); font-weight: 600; }
-    .hm-high { color: #fca5a5; background: rgba(239, 68, 68, 0.22); font-weight: 600; }
+        .hm-high { color: #fca5a5; background: rgba(239, 68, 68, 0.22); font-weight: 600; }
 
     footer {
       text-align: center;
       font-size: 0.72rem;
       color: #6b7280;
       margin: 18px 0 6px;
-      line-height: 1.4;
+      line-height: 1.45;
     }
   </style>
 </head>
@@ -222,6 +233,9 @@
       <div>
         <h1>Monitor Puentes Juárez</h1>
         <div class="subtitle">Historial de 2 meses (hasta 3,400 registros)</div>
+      </div>
+      <div class="disclaimer-top">
+        Datos tomados de <strong>CBP Border Wait Times (bwt.cbp.gov)</strong>. Esta página <strong>no es un sitio oficial de CBP</strong> ni está afiliada o respaldada por U.S. Customs and Border Protection.
       </div>
     </header>
 
@@ -312,8 +326,8 @@
     </div>
 
     <footer>
-      Fuente de datos: CBP Border Wait Times (bwt.cbp.gov).<br />
-      Aplicación independiente, no afiliada ni respaldada por U.S. Customs and Border Protection (CBP).
+      Fuente de datos: datos tomados de CBP Border Wait Times (bwt.cbp.gov).<br />
+      Esta página es un proyecto independiente y no es un sitio oficial de U.S. Customs and Border Protection (CBP).
     </footer>
   </div>
 
@@ -346,6 +360,12 @@
     let puenteActual = 'zaragoza';
     let rangoActual = '60d';
     let compararTres = true;
+
+    function puenteTieneCarril(puente, lane) {
+      // El Puente Libre (Córdova-Américas) no cuenta con carril SENTRI
+      if (puente === 'libre' && lane === 'sentri') return false;
+      return true;
+    }
 
     function formatearFecha(fechaStr) {
       const f = new Date(fechaStr);
@@ -386,6 +406,7 @@
     }
 
     function obtenerSerie(puente, lane) {
+      if (!puenteTieneCarril(puente, lane)) return [];
       const serie = [];
       for (const r of historialGlobal) {
         if (!r || !r.fecha) continue;
@@ -419,6 +440,10 @@
       let masRapido = null;
 
       for (const c of claves) {
+        if (!puenteTieneCarril(c, laneActual)) {
+          ultimos[c] = null;
+          continue;
+        }
         const s = obtenerSerie(c, laneActual);
         const u = s.length ? s[s.length - 1] : null;
         ultimos[c] = u;
@@ -429,15 +454,16 @@
       }
 
       grid.innerHTML = claves.map(c => {
+        const disponible = puenteTieneCarril(c, laneActual);
         const u = ultimos[c];
-        const esRapido = masRapido === c && u !== null;
+        const esRapido = disponible && masRapido === c && u !== null;
         const esSel = puenteActual === c;
         const ant = u ? calcularAntiguedad(u.fecha) : null;
         return `
           <div class="comp-card ${esSel ? 'selected' : ''} ${esRapido ? 'fastest' : ''}" data-puente="${c}">
             <div class="comp-name">${NOMBRES_PUENTES[c]}</div>
-            <div class="comp-time">${u ? u.minutos + ' min' : '--'}</div>
-            <div class="comp-age ${ant && ant.esViejo ? 'stale' : ''}">${ant ? ant.texto : 'Sin datos'}</div>
+            <div class="comp-time">${!disponible ? 'N/A' : (u ? u.minutos + ' min' : '--')}</div>
+            <div class="comp-age ${ant && ant.esViejo ? 'stale' : ''}">${!disponible ? 'Sin SENTRI' : (ant ? ant.texto : 'Sin datos')}</div>
             <div class="comp-badge">${esRapido ? 'Más rápido' : ''}</div>
           </div>
         `;
@@ -461,6 +487,13 @@
       const extra = document.getElementById('decisionExtra');
 
       card.className = 'decision-card';
+
+      if (!puenteTieneCarril(puenteActual, laneActual)) {
+        title.textContent = 'No disponible';
+        detail.textContent = 'El Puente Libre (Córdova-Américas) no cuenta con carril SENTRI.';
+        extra.textContent = 'Para cruzar por SENTRI, selecciona Zaragoza.';
+        return;
+      }
 
       if (!datos.length) {
         title.textContent = 'Sin datos suficientes';
@@ -511,13 +544,13 @@
         return h === hSig1 || h === hSig2;
       });
 
-      if (proximas.length >= 2) {
+            if (proximas.length >= 2) {
         const promProx = Math.round(proximas.reduce((a, b) => a + b.minutos, 0) / proximas.length);
         partesExtra.push(`En 1–2 h normalmente promedia ~${promProx} min.`);
       }
 
       const uLibre = ultimos.libre;
-      if (puenteActual !== 'libre' && uLibre) {
+      if (puenteActual !== 'libre' && uLibre && puenteTieneCarril('libre', laneActual)) {
         const ahorro = uLibre.minutos - ultimo.minutos;
         if (ahorro > 0) {
           partesExtra.push(`Te ahorras ${ahorro} min vs el Libre (${uLibre.minutos} min).`);
@@ -579,40 +612,45 @@
         const valoresMax = [...sZ, ...sL, ...sS].map(d => d.minutos);
         const maxVal = Math.max(...valoresMax, 10);
 
+        const datasets = [
+          {
+            label: 'Zaragoza',
+            data: todasFechas.map(f => mapZ.has(f) ? mapZ.get(f) : null),
+            borderColor: COLORES_PUENTES.zaragoza,
+            borderWidth: 2,
+            spanGaps: true,
+            tension: 0.2,
+            pointRadius: 0
+          }
+        ];
+
+        if (puenteTieneCarril('libre', laneActual)) {
+          datasets.push({
+            label: 'Libre',
+            data: todasFechas.map(f => mapL.has(f) ? mapL.get(f) : null),
+            borderColor: COLORES_PUENTES.libre,
+            borderWidth: 2,
+            spanGaps: true,
+            tension: 0.2,
+            pointRadius: 0
+          });
+        }
+
+        if (puenteTieneCarril('santafe', laneActual)) {
+          datasets.push({
+            label: 'Santa Fe',
+            data: todasFechas.map(f => mapS.has(f) ? mapS.get(f) : null),
+            borderColor: COLORES_PUENTES.santafe,
+            borderWidth: 2,
+            spanGaps: true,
+            tension: 0.2,
+            pointRadius: 0
+          });
+        }
+
         chartInstance = new Chart(document.getElementById('grafica'), {
           type: 'line',
-          data: {
-            labels,
-            datasets: [
-              {
-                label: 'Zaragoza',
-                data: todasFechas.map(f => mapZ.has(f) ? mapZ.get(f) : null),
-                borderColor: COLORES_PUENTES.zaragoza,
-                borderWidth: 2,
-                spanGaps: true,
-                tension: 0.2,
-                pointRadius: 0
-              },
-              {
-                label: 'Libre',
-                data: todasFechas.map(f => mapL.has(f) ? mapL.get(f) : null),
-                borderColor: COLORES_PUENTES.libre,
-                borderWidth: 2,
-                spanGaps: true,
-                tension: 0.2,
-                pointRadius: 0
-              },
-              {
-                label: 'Santa Fe',
-                data: todasFechas.map(f => mapS.has(f) ? mapS.get(f) : null),
-                borderColor: COLORES_PUENTES.santafe,
-                borderWidth: 2,
-                spanGaps: true,
-                tension: 0.2,
-                pointRadius: 0
-              }
-            ]
-          },
+          data: { labels, datasets },
           options: {
             responsive: true,
             interaction: { mode: 'index', intersect: false },
@@ -710,8 +748,8 @@
       const actEl = document.getElementById('actualizadoInfo');
 
       if (!datos.length) {
-        document.getElementById('esperaActual').textContent = '--';
-        document.getElementById('carrilesInfo').textContent = 'Sin datos aún para esta línea';
+        document.getElementById('esperaActual').textContent = !puenteTieneCarril(puenteActual, laneActual) ? 'N/A' : '--';
+        document.getElementById('carrilesInfo').textContent = !puenteTieneCarril(puenteActual, laneActual) ? 'Sin carril SENTRI' : 'Sin datos aún para esta línea';
         document.getElementById('horaCruce').textContent = '--';
         actEl.textContent = 'Actualizado: --';
         actEl.className = 'stat-sub';
@@ -722,8 +760,12 @@
         document.getElementById('mejorDiaSub').textContent = 'Promedio más bajo';
         document.getElementById('mejorHora').textContent = '--';
         document.getElementById('mejorHoraSub').textContent = 'Promedio más bajo';
-        document.getElementById('topPicosList').innerHTML = '<li>Esperando registros de CBP para este puente/carril...</li>';
-        estado.textContent = 'Aún no hay lecturas guardadas para esta combinación.';
+        document.getElementById('topPicosList').innerHTML = !puenteTieneCarril(puenteActual, laneActual)
+          ? '<li>El Puente Libre no tiene carril SENTRI.</li>'
+          : '<li>Esperando registros de CBP para este puente/carril...</li>';
+        estado.textContent = !puenteTieneCarril(puenteActual, laneActual)
+          ? 'Mostrando comparativa disponible (el Puente Libre no tiene SENTRI).'
+          : 'Aún no hay lecturas guardadas para esta combinación.';
         if (compararTres) {
           renderizarGrafica([]);
         } else if (chartInstance) {
@@ -863,3 +905,4 @@
   </script>
 </body>
 </html>
+
