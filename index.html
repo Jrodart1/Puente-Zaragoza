@@ -216,7 +216,7 @@
     <header>
       <div>
         <h1>Monitor Puentes Juárez</h1>
-        <div class="subtitle">Historial de 3 meses (hasta 5,200 registros)</div>
+        <div class="subtitle">Historial de 3 meses (hasta 12,960 registros)</div>
       </div>
       <div class="disclaimer-top">
         Datos tomados de <strong>CBP Border Wait Times (bwt.cbp.gov)</strong>. Esta página <strong>no es un sitio oficial de CBP</strong> ni está afiliada o respaldada por U.S. Customs and Border Protection.
@@ -411,7 +411,7 @@
           serie.push({ fecha: r.fecha, minutos: info.minutos, carriles: info.carriles ?? 0 });
         }
       }
-      return serie.slice(-5200);
+      return serie.slice(-12960);
     }
 
     function filtrarPorRango(serie) {
