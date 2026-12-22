@@ -5,13 +5,14 @@ from datetime import datetime, timezone, timedelta
 
 URL = "https://bwt.cbp.gov/api/bwtnew"
 ARCHIVO = "data.json"
-MAX_REGISTROS = 3400
+MAX_REGISTROS = 5200
 
 # Códigos de puerto CBP (Juárez - El Paso)
 PUENTES = {
     "zaragoza": {"codigo": "240203", "nombre": "Zaragoza (Ysleta)"},
     "libre": {"codigo": "240202", "nombre": "Libre (Córdova-Américas)"},
     "santafe": {"codigo": "240201", "nombre": "Santa Fe (Paso del Norte)"},
+    "stanton": {"codigo": "240204", "nombre": "Stanton (Lerdo)"},
 }
 
 # Hora local de Ciudad Juárez (UTC-7 en diciembre / MST)
