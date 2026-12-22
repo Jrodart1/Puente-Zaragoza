@@ -57,8 +57,6 @@
       border-color: #3b82f6;
       color: #ffffff;
     }
-
-    /* Comparativa rápida de los 3 puentes */
     .comparativa-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -91,8 +89,6 @@
       color: #22c55e;
       min-height: 14px;
     }
-
-    /* Semáforo de decisión */
     .decision-card {
       border-radius: 10px;
       padding: 12px 14px;
@@ -106,7 +102,6 @@
     .decision-title { font-size: 0.98rem; font-weight: 700; margin-bottom: 4px; }
     .decision-detail { font-size: 0.82rem; color: #d1d5db; line-height: 1.35; }
     .decision-extra { font-size: 0.76rem; color: #9ca3af; margin-top: 5px; line-height: 1.35; }
-
     select {
       width: 100%;
       padding: 11px 14px;
@@ -142,8 +137,6 @@
       margin-bottom: 14px;
     }
     .card h2 { font-size: 0.98rem; margin: 0 0 10px 0; color: #e5e7eb; }
-
-    /* Controles de la gráfica */
     .chart-controls {
       display: flex;
       flex-wrap: wrap;
@@ -152,10 +145,7 @@
       gap: 8px;
       margin-bottom: 10px;
     }
-    .range-group {
-      display: flex;
-      gap: 5px;
-    }
+    .range-group { display: flex; gap: 5px; }
     .ctrl-btn {
       padding: 6px 10px;
       border-radius: 7px;
@@ -171,7 +161,6 @@
       border-color: #3b82f6;
       color: #ffffff;
     }
-
     .mensaje { color: #9ca3af; font-size: 0.8rem; margin-top: 10px; }
     .picos-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
     .picos-list li {
@@ -185,11 +174,7 @@
       font-size: 0.88rem;
     }
     .pico-badge { color: #fbbf24; font-weight: 700; }
-
-    /* Mini-tabla de mejor hora por día (mapa de calor) */
-    .heatmap-wrap {
-      overflow-x: auto;
-    }
+    .heatmap-wrap { overflow-x: auto; }
     .heatmap-table {
       width: 100%;
       border-collapse: collapse;
@@ -217,7 +202,6 @@
     .hm-low { color: #86efac; background: rgba(34, 197, 94, 0.18); font-weight: 600; }
     .hm-mid { color: #fde047; background: rgba(234, 179, 8, 0.18); font-weight: 600; }
     .hm-high { color: #fca5a5; background: rgba(239, 68, 68, 0.22); font-weight: 600; }
-
     footer {
       text-align: center;
       font-size: 0.72rem;
@@ -246,10 +230,8 @@
       <button class="tab-btn" data-lane="peatonal">A pie</button>
     </div>
 
-    <!-- Comparativa rápida entre los 3 puentes -->
     <div id="comparativaGrid" class="comparativa-grid"></div>
 
-    <!-- Semáforo de decisión y pronóstico -->
     <div id="decisionCard" class="decision-card">
       <div id="decisionTitle" class="decision-title">Calculando recomendación...</div>
       <div id="decisionDetail" class="decision-detail">Analizando el historial de este puente y línea.</div>
@@ -262,7 +244,6 @@
       <option value="santafe">Puente Santa Fe (Paso del Norte)</option>
     </select>
 
-    <!-- Gráfica arriba de los tiempos -->
     <div class="card">
       <div class="chart-controls">
         <div class="range-group">
@@ -277,7 +258,6 @@
       <div id="estado" class="mensaje">Cargando datos...</div>
     </div>
 
-    <!-- Tiempos e indicadores abajo de la gráfica -->
     <div class="grid">
       <div class="stat-card">
         <div class="stat-label">Espera actual</div>
@@ -334,7 +314,7 @@
   <script>
     const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
     const DIAS_CORTO = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-    const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0]; // Lunes a Domingo
+    const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
     const BLOQUES_HORA = [
       { label: '00–05', hrs: [0, 1, 2, 3, 4, 5] },
       { label: '06–09', hrs: [6, 7, 8, 9] },
@@ -362,7 +342,6 @@
     let compararTres = true;
 
     function puenteTieneCarril(puente, lane) {
-      // Ni el Puente Libre ni Santa Fe cuentan con carril SENTRI vehicular
       if ((puente === 'libre' || puente === 'santafe') && lane === 'sentri') return false;
       return true;
     }
