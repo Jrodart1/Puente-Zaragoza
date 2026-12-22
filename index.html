@@ -59,9 +59,14 @@
     }
     .comparativa-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       margin-bottom: 12px;
+    }
+    @media (min-width: 640px) {
+      .comparativa-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
     }
     .comp-card {
       background: #1a1d24;
@@ -145,7 +150,7 @@
       gap: 8px;
       margin-bottom: 10px;
     }
-    .range-group { display: flex; gap: 5px; }
+    .range-group { display: flex; flex-wrap: wrap; gap: 5px; }
     .ctrl-btn {
       padding: 6px 10px;
       border-radius: 7px;
@@ -216,7 +221,7 @@
     <header>
       <div>
         <h1>Monitor Puentes Juárez</h1>
-        <div class="subtitle">Historial de 2 meses (hasta 3,400 registros)</div>
+        <div class="subtitle">Historial de 3 meses (hasta 5,200 registros)</div>
       </div>
       <div class="disclaimer-top">
         Datos tomados de <strong>CBP Border Wait Times (bwt.cbp.gov)</strong>. Esta página <strong>no es un sitio oficial de CBP</strong> ni está afiliada o respaldada por U.S. Customs and Border Protection.
@@ -242,17 +247,18 @@
       <option value="zaragoza">Puente Zaragoza (Ysleta)</option>
       <option value="libre">Puente Libre (Córdova-Américas)</option>
       <option value="santafe">Puente Santa Fe (Paso del Norte)</option>
+      <option value="stanton">Puente Stanton (Lerdo)</option>
     </select>
 
     <div class="card">
       <div class="chart-controls">
         <div class="range-group">
-          <button class="ctrl-btn range-btn" data-range="24h">24 h</button>
-          <button class="ctrl-btn range-btn" data-range="7d">7 días</button>
-          <button class="ctrl-btn range-btn" data-range="30d">30 días</button>
-          <button class="ctrl-btn range-btn active" data-range="60d">2 meses</button>
+          <button class="ctrl-btn range-btn active" data-range="24h">24 h</button>
+          <button class="ctrl-btn range-btn" data-range="7d">Última semana</button>
+          <button class="ctrl-btn range-btn" data-range="60d">2 meses</button>
+          <button class="ctrl-btn range-btn" data-range="90d">3 meses</button>
         </div>
-        <button id="compararGraficaBtn" class="ctrl-btn active">Viendo los 3</button>
+        <button id="compararGraficaBtn" class="ctrl-btn active">Viendo los 4</button>
       </div>
       <canvas id="grafica"></canvas>
       <div id="estado" class="mensaje">Cargando datos...</div>
@@ -323,23 +329,26 @@
       { label: '18–21', hrs: [18, 19, 20, 21] },
       { label: '22–23', hrs: [22, 23] }
     ];
+    const CLAVES_PUENTES = ['zaragoza', 'libre', 'santafe', 'stanton'];
     const NOMBRES_PUENTES = {
       zaragoza: 'Zaragoza',
       libre: 'Libre',
-      santafe: 'Santa Fe'
+      santafe: 'Santa Fe',
+      stanton: 'Stanton'
     };
     const COLORES_PUENTES = {
       zaragoza: '#3b82f6',
       libre: '#22c55e',
-      santafe: '#f97316'
+      santafe: '#f97316',
+      stanton: '#a855f7'
     };
 
     let historialGlobal = [];
     let chartInstance = null;
     let laneActual = 'ready';
     let puenteActual = 'zaragoza';
-    let rangoActual = '60d';
-    let compararTres = true;
+    let rangoActual = '24h';
+    let compararTodos = true;
 
     function puenteTieneCarril(puente, lane) {
       if ((puente === 'libre' || puente === 'santafe') && lane === 'sentri') return false;
@@ -398,14 +407,14 @@
           serie.push({ fecha: r.fecha, minutos: info.minutos, carriles: info.carriles ?? 0 });
         }
       }
-      return serie.slice(-3400);
+      return serie.slice(-5200);
     }
 
     function filtrarPorRango(serie) {
-      if (!serie.length || rangoActual === '60d') return serie;
+      if (!serie.length) return serie;
       const msPorDia = 24 * 60 * 60 * 1000;
-      const diasMap = { '24h': 1, '7d': 7, '30d': 30 };
-      const dias = diasMap[rangoActual] || 60;
+      const diasMap = { '24h': 1, '7d': 7, '60d': 60, '90d': 90 };
+      const dias = diasMap[rangoActual] || 90;
       const ultimoTs = new Date(serie[serie.length - 1].fecha).getTime();
       const limite = ultimoTs - dias * msPorDia;
       return serie.filter(d => new Date(d.fecha).getTime() >= limite);
@@ -413,12 +422,11 @@
 
     function renderizarComparativa() {
       const grid = document.getElementById('comparativaGrid');
-      const claves = ['zaragoza', 'libre', 'santafe'];
       const ultimos = {};
       let minMin = Infinity;
       let masRapido = null;
 
-      for (const c of claves) {
+      for (const c of CLAVES_PUENTES) {
         if (!puenteTieneCarril(c, laneActual)) {
           ultimos[c] = null;
           continue;
@@ -432,7 +440,7 @@
         }
       }
 
-      grid.innerHTML = claves.map(c => {
+      grid.innerHTML = CLAVES_PUENTES.map(c => {
         const disponible = puenteTieneCarril(c, laneActual);
         const u = ultimos[c];
         const esRapido = disponible && masRapido === c && u !== null;
@@ -470,7 +478,7 @@
       if (!puenteTieneCarril(puenteActual, laneActual)) {
         title.textContent = 'No disponible';
         detail.textContent = `El puente ${NOMBRES_PUENTES[puenteActual]} no cuenta con carril SENTRI vehicular.`;
-        extra.textContent = 'Para cruzar por SENTRI, selecciona Zaragoza.';
+        extra.textContent = 'Para cruzar por SENTRI, selecciona Zaragoza o Stanton.';
         return;
       }
 
@@ -577,55 +585,35 @@
     function renderizarGrafica(datosFiltrados) {
       if (chartInstance) chartInstance.destroy();
 
-      if (compararTres) {
-        const sZ = filtrarPorRango(obtenerSerie('zaragoza', laneActual));
-        const sL = filtrarPorRango(obtenerSerie('libre', laneActual));
-        const sS = filtrarPorRango(obtenerSerie('santafe', laneActual));
+      if (compararTodos) {
+        const series = {};
+        const mapas = {};
+        let todasFechas = [];
+        let valoresMax = [];
 
-        const todasFechas = [...new Set([...sZ, ...sL, ...sS].map(d => d.fecha))].sort();
-        const mapZ = new Map(sZ.map(d => [d.fecha, d.minutos]));
-        const mapL = new Map(sL.map(d => [d.fecha, d.minutos]));
-        const mapS = new Map(sS.map(d => [d.fecha, d.minutos]));
+        CLAVES_PUENTES.forEach(c => {
+          const s = puenteTieneCarril(c, laneActual) ? filtrarPorRango(obtenerSerie(c, laneActual)) : [];
+          series[c] = s;
+          mapas[c] = new Map(s.map(d => [d.fecha, d.minutos]));
+          todasFechas = todasFechas.concat(s.map(d => d.fecha));
+          valoresMax = valoresMax.concat(s.map(d => d.minutos));
+        });
 
+        todasFechas = [...new Set(todasFechas)].sort();
         const labels = todasFechas.map(f => formatearFecha(f));
-        const valoresMax = [...sZ, ...sL, ...sS].map(d => d.minutos);
         const maxVal = Math.max(...valoresMax, 10);
 
-        const datasets = [
-          {
-            label: 'Zaragoza',
-            data: todasFechas.map(f => mapZ.has(f) ? mapZ.get(f) : null),
-            borderColor: COLORES_PUENTES.zaragoza,
+        const datasets = CLAVES_PUENTES
+          .filter(c => puenteTieneCarril(c, laneActual))
+          .map(c => ({
+            label: NOMBRES_PUENTES[c],
+            data: todasFechas.map(f => mapas[c].has(f) ? mapas[c].get(f) : null),
+            borderColor: COLORES_PUENTES[c],
             borderWidth: 2,
             spanGaps: true,
             tension: 0.2,
             pointRadius: 0
-          }
-        ];
-
-        if (puenteTieneCarril('libre', laneActual)) {
-          datasets.push({
-            label: 'Libre',
-            data: todasFechas.map(f => mapL.has(f) ? mapL.get(f) : null),
-            borderColor: COLORES_PUENTES.libre,
-            borderWidth: 2,
-            spanGaps: true,
-            tension: 0.2,
-            pointRadius: 0
-          });
-        }
-
-        if (puenteTieneCarril('santafe', laneActual)) {
-          datasets.push({
-            label: 'Santa Fe',
-            data: todasFechas.map(f => mapS.has(f) ? mapS.get(f) : null),
-            borderColor: COLORES_PUENTES.santafe,
-            borderWidth: 2,
-            spanGaps: true,
-            tension: 0.2,
-            pointRadius: 0
-          });
-        }
+          }));
 
         chartInstance = new Chart(document.getElementById('grafica'), {
           type: 'line',
@@ -685,7 +673,7 @@
           datasets: [{
             label: `${NOMBRES_PUENTES[puenteActual]} (min)`,
             data: valores,
-            borderColor: '#3b82f6',
+            borderColor: COLORES_PUENTES[puenteActual] || '#3b82f6',
             backgroundColor: 'rgba(59, 130, 246, 0.15)',
             borderWidth: 2,
             fill: true,
@@ -746,7 +734,7 @@
         estado.textContent = !tieneCarril
           ? 'Mostrando comparativa disponible (este puente no tiene SENTRI).'
           : 'Aún no hay lecturas guardadas para esta combinación.';
-        if (compararTres) {
+        if (compararTodos) {
           renderizarGrafica([]);
         } else if (chartInstance) {
           chartInstance.destroy();
@@ -875,9 +863,9 @@
     });
 
     document.getElementById('compararGraficaBtn').addEventListener('click', (e) => {
-      compararTres = !compararTres;
-      e.target.classList.toggle('active', compararTres);
-      e.target.textContent = compararTres ? 'Viendo los 3' : 'Comparar los 3';
+      compararTodos = !compararTodos;
+      e.target.classList.toggle('active', compararTodos);
+      e.target.textContent = compararTodos ? 'Viendo los 4' : 'Comparar los 4';
       renderizar();
     });
 
