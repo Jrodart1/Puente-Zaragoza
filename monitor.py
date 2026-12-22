@@ -22,11 +22,19 @@ def parsear_carril(bloque):
     """Extrae minutos de espera y carriles abiertos de un bloque JSON de CBP."""
     if not bloque or not isinstance(bloque, dict):
         return None
-    estado = str(bloque.get("operational_status", "")).lower()
-    if "closed" in estado or "no delay" in estado:
-        delay = bloque.get("delay_minutes")
-        if "closed" in estado:
-            return {"minutos": None, "carriles": 0, "estado": "Cerrado"}
+    estado_raw = str(bloque.get("operational_status", "")).strip()
+    estado = estado_raw.lower()
+
+    if "closed" in estado:
+        return {"minutos": None, "carriles": 0, "estado": "Cerrado"}
+
+    if "no delay" in estado:
+        try:
+            carriles = int(bloque.get("lanes_open"))
+        except (TypeError, ValueError):
+            carriles = 0
+        return {"minutos": 0, "carriles": carriles, "estado": estado_raw}
+
     try:
         minutos = int(bloque.get("delay_minutes"))
     except (TypeError, ValueError):
@@ -40,7 +48,7 @@ def parsear_carril(bloque):
     return {
         "minutos": minutos,
         "carriles": carriles,
-        "estado": bloque.get("operational_status", "N/A"),
+        "estado": estado_raw or "N/A",
     }
 
 
