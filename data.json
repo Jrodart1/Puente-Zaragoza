@@ -2693,5 +2693,98 @@
         }
       }
     }
+  },
+  {
+    "fecha": "2026-12-22T09:10",
+    "puentes": {
+      "zaragoza": {
+        "standard": {
+          "minutos": null,
+          "carriles": 0,
+          "estado": "Cerrado"
+        },
+        "ready": {
+          "minutos": 65,
+          "carriles": 3,
+          "estado": "delay"
+        },
+        "sentri": {
+          "minutos": 0,
+          "carriles": 3,
+          "estado": "no delay"
+        },
+        "peatonal": {
+          "minutos": 0,
+          "carriles": 2,
+          "estado": "no delay"
+        }
+      },
+      "libre": {
+        "standard": {
+          "minutos": 80,
+          "carriles": 1,
+          "estado": "delay"
+        },
+        "ready": {
+          "minutos": 78,
+          "carriles": 2,
+          "estado": "delay"
+        },
+        "sentri": {
+          "minutos": 0,
+          "carriles": 1,
+          "estado": "no delay"
+        },
+        "peatonal": {
+          "minutos": 10,
+          "carriles": 3,
+          "estado": "delay"
+        }
+      },
+      "santafe": {
+        "standard": {
+          "minutos": 78,
+          "carriles": 3,
+          "estado": "delay"
+        },
+        "ready": {
+          "minutos": 76,
+          "carriles": 8,
+          "estado": "delay"
+        },
+        "sentri": {
+          "minutos": null,
+          "carriles": 0,
+          "estado": "N/A"
+        },
+        "peatonal": {
+          "minutos": 0,
+          "carriles": 4,
+          "estado": "no delay"
+        }
+      },
+      "stanton": {
+        "standard": {
+          "minutos": null,
+          "carriles": 0,
+          "estado": "Cerrado"
+        },
+        "ready": {
+          "minutos": null,
+          "carriles": 0,
+          "estado": "N/A"
+        },
+        "sentri": {
+          "minutos": 0,
+          "carriles": 3,
+          "estado": "no delay"
+        },
+        "peatonal": {
+          "minutos": null,
+          "carriles": 0,
+          "estado": "N/A"
+        }
+      }
+    }
   }
 ]
