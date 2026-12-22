@@ -365,7 +365,9 @@
       const f = new Date(fechaStr);
       const mm = String(f.getMonth() + 1).padStart(2, '0');
       const dd = String(f.getDate()).padStart(2, '0');
-      return `${mm}/${dd}`;
+      const hh = String(f.getHours()).padStart(2, '0');
+      const min = String(f.getMinutes()).padStart(2, '0');
+      return `${mm}/${dd} ${hh}:${min}`;
     }
 
     function calcularAntiguedad(fechaStr) {
@@ -626,11 +628,13 @@
             scales: {
               x: {
                 ticks: {
-                  maxTicksLimit: 10,
+                  autoSkip: true,
+                  autoSkipPadding: 6,
+                  maxTicksLimit: 12,
                   minRotation: 90,
                   maxRotation: 90,
                   color: '#9ca3af',
-                  font: { size: 10 }
+                  font: { size: 9 }
                 },
                 grid: { color: 'rgba(255,255,255,0.05)' }
               },
@@ -705,11 +709,13 @@
           scales: {
             x: {
               ticks: {
-                maxTicksLimit: 10,
+                autoSkip: true,
+                autoSkipPadding: 6,
+                maxTicksLimit: 12,
                 minRotation: 90,
                 maxRotation: 90,
                 color: '#9ca3af',
-                font: { size: 10 }
+                font: { size: 9 }
               },
               grid: { color: 'rgba(255,255,255,0.05)' }
             },
