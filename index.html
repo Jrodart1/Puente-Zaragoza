@@ -25,22 +25,11 @@
     }
     h1 { font-size: 1.4rem; margin: 0; }
     .subtitle { font-size: 0.78rem; color: #9ca3af; }
-    select {
-      width: 100%;
-      padding: 11px 14px;
-      border-radius: 10px;
-      border: 1px solid #2b2f36;
-      background: #1a1d24;
-      color: #f9fafb;
-      font-size: 0.95rem;
-      font-weight: 600;
-      margin-bottom: 10px;
-    }
     .tabs {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .tab-btn {
       padding: 9px 6px;
@@ -56,6 +45,65 @@
       background: #2563eb;
       border-color: #3b82f6;
       color: #ffffff;
+    }
+
+    /* Comparativa rápida de los 3 puentes */
+    .comparativa-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .comp-card {
+      background: #1a1d24;
+      border: 1px solid #2b2f36;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .comp-card.selected {
+      border-color: #3b82f6;
+      background: #1f2633;
+    }
+    .comp-card.fastest {
+      border-color: #22c55e;
+    }
+    .comp-name { font-size: 0.76rem; color: #9ca3af; font-weight: 600; }
+    .comp-time { font-size: 1.15rem; font-weight: 700; margin: 4px 0 2px; color: #f9fafb; }
+    .comp-badge {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: #22c55e;
+      min-height: 14px;
+    }
+
+    /* Semáforo de decisión */
+    .decision-card {
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border: 1px solid #2b2f36;
+      background: #1a1d24;
+    }
+    .decision-card.verde { border-color: #22c55e; background: rgba(34, 197, 94, 0.1); }
+    .decision-card.amarillo { border-color: #eab308; background: rgba(234, 179, 8, 0.1); }
+    .decision-card.rojo { border-color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+    .decision-title { font-size: 0.98rem; font-weight: 700; margin-bottom: 4px; }
+    .decision-detail { font-size: 0.8rem; color: #d1d5db; line-height: 1.35; }
+    .decision-extra { font-size: 0.76rem; color: #9ca3af; margin-top: 5px; }
+
+    select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid #2b2f36;
+      background: #1a1d24;
+      color: #f9fafb;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 12px;
     }
     .grid {
       display: grid;
@@ -111,18 +159,28 @@
       </div>
     </header>
 
-    <select id="puenteSelect">
-      <option value="zaragoza">Puente Zaragoza (Ysleta)</option>
-      <option value="libre">Puente Libre (Córdova-Américas)</option>
-      <option value="santafe">Puente Santa Fe (Paso del Norte)</option>
-    </select>
-
     <div class="tabs">
       <button class="tab-btn active" data-lane="standard">Normal</button>
       <button class="tab-btn" data-lane="ready">Ready Lane</button>
       <button class="tab-btn" data-lane="sentri">SENTRI</button>
       <button class="tab-btn" data-lane="peatonal">A pie</button>
     </div>
+
+    <!-- Comparativa rápida entre los 3 puentes -->
+    <div id="comparativaGrid" class="comparativa-grid"></div>
+
+    <!-- Semáforo de decisión y pronóstico -->
+    <div id="decisionCard" class="decision-card">
+      <div id="decisionTitle" class="decision-title">Calculando recomendación...</div>
+      <div id="decisionDetail" class="decision-detail">Analizando el historial de este puente y línea.</div>
+      <div id="decisionExtra" class="decision-extra"></div>
+    </div>
+
+    <select id="puenteSelect">
+      <option value="zaragoza">Puente Zaragoza (Ysleta)</option>
+      <option value="libre">Puente Libre (Córdova-Américas)</option>
+      <option value="santafe">Puente Santa Fe (Paso del Norte)</option>
+    </select>
 
     <div class="grid">
       <div class="stat-card">
@@ -172,6 +230,12 @@
 
   <script>
     const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    const NOMBRES_PUENTES = {
+      zaragoza: 'Zaragoza',
+      libre: 'Libre',
+      santafe: 'Santa Fe'
+    };
+
     let historialGlobal = [];
     let chartInstance = null;
     let laneActual = 'standard';
@@ -192,7 +256,6 @@
       const serie = [];
       for (const r of historialGlobal) {
         if (!r || !r.fecha) continue;
-        // Compatibilidad con registros viejos de Zaragoza (ignora los -1)
         if (typeof r.minutos === 'number' && r.minutos >= 0 && puente === 'zaragoza' && lane === 'standard') {
           serie.push({ fecha: r.fecha, minutos: r.minutos, carriles: r.carriles ?? 0 });
           continue;
@@ -205,9 +268,128 @@
       return serie.slice(-3400);
     }
 
+    function renderizarComparativa() {
+      const grid = document.getElementById('comparativaGrid');
+      const claves = ['zaragoza', 'libre', 'santafe'];
+      const ultimos = {};
+      let minMin = Infinity;
+      let masRapido = null;
+
+      for (const c of claves) {
+        const s = obtenerSerie(c, laneActual);
+        const u = s.length ? s[s.length - 1] : null;
+        ultimos[c] = u;
+        if (u && u.minutos < minMin) {
+          minMin = u.minutos;
+          masRapido = c;
+        }
+      }
+
+      grid.innerHTML = claves.map(c => {
+        const u = ultimos[c];
+        const esRapido = masRapido === c && u !== null;
+        const esSel = puenteActual === c;
+        return `
+          <div class="comp-card ${esSel ? 'selected' : ''} ${esRapido ? 'fastest' : ''}" data-puente="${c}">
+            <div class="comp-name">${NOMBRES_PUENTES[c]}</div>
+            <div class="comp-time">${u ? u.minutos + ' min' : '--'}</div>
+            <div class="comp-badge">${esRapido ? 'Más rápido' : ''}</div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.comp-card').forEach(card => {
+        card.addEventListener('click', () => {
+          puenteActual = card.dataset.puente;
+          document.getElementById('puenteSelect').value = puenteActual;
+          renderizar();
+        });
+      });
+
+      return ultimos;
+    }
+
+    function actualizarSemaforo(datos, ultimos) {
+      const card = document.getElementById('decisionCard');
+      const title = document.getElementById('decisionTitle');
+      const detail = document.getElementById('decisionDetail');
+      const extra = document.getElementById('decisionExtra');
+
+      card.className = 'decision-card';
+
+      if (!datos.length) {
+        title.textContent = 'Sin datos suficientes';
+        detail.textContent = 'Aún no hay lecturas guardadas para este puente y carril.';
+        extra.textContent = '';
+        return;
+      }
+
+      const ultimo = datos[datos.length - 1];
+      const fUlt = new Date(ultimo.fecha);
+      const diaUlt = fUlt.getDay();
+      const horaUlt = fUlt.getHours();
+
+      // Promedio habitual para ese día y hora (o solo esa hora si aún hay pocos días)
+      const mismosDiaHora = datos.filter(d => {
+        const f = new Date(d.fecha);
+        return f.getDay() === diaUlt && Math.abs(f.getHours() - horaUlt) <= 1;
+      });
+      const mismaHora = datos.filter(d => new Date(d.fecha).getHours() === horaUlt);
+
+      const base = mismosDiaHora.length >= 3 ? mismosDiaHora : (mismaHora.length >= 2 ? mismaHora : datos);
+      const promBase = Math.round(base.reduce((a, b) => a + b.minutos, 0) / base.length);
+      const diff = ultimo.minutos - promBase;
+
+      if (diff <= -8) {
+        card.classList.add('verde');
+        title.textContent = '🟢 Cruza ahora';
+        detail.textContent = `Está ${Math.abs(diff)} min más rápido de lo habitual (prom: ${promBase} min).`;
+      } else if (diff >= 10) {
+        card.classList.add('rojo');
+        title.textContent = '🔴 Mejor espera';
+        detail.textContent = `Está ${diff} min arriba de lo normal (prom: ${promBase} min).`;
+      } else {
+        card.classList.add('amarillo');
+        title.textContent = '🟡 Regular';
+        detail.textContent = `Muy cerca de lo normal para esta hora (prom: ${promBase} min).`;
+      }
+
+      // Pronóstico simple a +1 o +2 horas según historial
+      const hSig1 = (horaUlt + 1) % 24;
+      const hSig2 = (horaUlt + 2) % 24;
+      const proximas = datos.filter(d => {
+        const h = new Date(d.fecha).getHours();
+        return h === hSig1 || h === hSig2;
+      });
+
+      const partesExtra = [];
+      if (proximas.length >= 2) {
+        const promProx = Math.round(proximas.reduce((a, b) => a + b.minutos, 0) / proximas.length);
+        partesExtra.push(`En 1–2 h normalmente promedia ~${promProx} min.`);
+      }
+
+      // Comparativa rápida vs Puente Libre (si estás viendo Zaragoza o Santa Fe)
+      const uLibre = ultimos.libre;
+      if (puenteActual !== 'libre' && uLibre) {
+        const ahorro = uLibre.minutos - ultimo.minutos;
+        if (ahorro > 0) {
+          partesExtra.push(`Te ahorras ${ahorro} min vs el Libre (${uLibre.minutos} min).`);
+        } else if (ahorro < 0) {
+          partesExtra.push(`El Libre está ${Math.abs(ahorro)} min más rápido (${uLibre.minutos} min).`);
+        } else {
+          partesExtra.push(`Mismo tiempo que el Libre (${uLibre.minutos} min).`);
+        }
+      }
+
+      extra.textContent = partesExtra.join(' ');
+    }
+
     function renderizar() {
       const estado = document.getElementById('estado');
+      const ultimos = renderizarComparativa();
       const datos = obtenerSerie(puenteActual, laneActual);
+
+      actualizarSemaforo(datos, ultimos);
 
       if (!datos.length) {
         document.getElementById('esperaActual').textContent = '--';
