@@ -226,9 +226,9 @@
     </header>
 
     <div class="tabs">
-      <button class="tab-btn active" data-lane="standard">Normal</button>
-      <button class="tab-btn" data-lane="ready">Ready Lane</button>
+      <button class="tab-btn active" data-lane="ready">Ready Lane</button>
       <button class="tab-btn" data-lane="sentri">SENTRI</button>
+      <button class="tab-btn" data-lane="standard">Normal</button>
       <button class="tab-btn" data-lane="peatonal">A pie</button>
     </div>
 
@@ -248,6 +248,22 @@
       <option value="santafe">Puente Santa Fe (Paso del Norte)</option>
     </select>
 
+    <!-- Gráfica arriba de los tiempos -->
+    <div class="card">
+      <div class="chart-controls">
+        <div class="range-group">
+          <button class="ctrl-btn range-btn" data-range="24h">24 h</button>
+          <button class="ctrl-btn range-btn" data-range="7d">7 días</button>
+          <button class="ctrl-btn range-btn" data-range="30d">30 días</button>
+          <button class="ctrl-btn range-btn active" data-range="60d">2 meses</button>
+        </div>
+        <button id="compararGraficaBtn" class="ctrl-btn active">Viendo los 3</button>
+      </div>
+      <canvas id="grafica"></canvas>
+      <div id="estado" class="mensaje">Cargando datos...</div>
+    </div>
+
+    <!-- Tiempos e indicadores abajo de la gráfica -->
     <div class="grid">
       <div class="stat-card">
         <div class="stat-label">Espera actual</div>
@@ -279,20 +295,6 @@
         <div id="mejorHora" class="stat-value">--</div>
         <div id="mejorHoraSub" class="stat-sub">Promedio más bajo</div>
       </div>
-    </div>
-
-    <div class="card">
-      <div class="chart-controls">
-        <div class="range-group">
-          <button class="ctrl-btn range-btn" data-range="24h">24 h</button>
-          <button class="ctrl-btn range-btn" data-range="7d">7 días</button>
-          <button class="ctrl-btn range-btn" data-range="30d">30 días</button>
-          <button class="ctrl-btn range-btn active" data-range="60d">2 meses</button>
-        </div>
-        <button id="compararGraficaBtn" class="ctrl-btn">Comparar los 3</button>
-      </div>
-      <canvas id="grafica"></canvas>
-      <div id="estado" class="mensaje">Cargando datos...</div>
     </div>
 
     <div class="card">
@@ -340,10 +342,10 @@
 
     let historialGlobal = [];
     let chartInstance = null;
-    let laneActual = 'standard';
+    let laneActual = 'ready';
     let puenteActual = 'zaragoza';
     let rangoActual = '60d';
-    let compararTres = false;
+    let compararTres = true;
 
     function formatearFecha(fechaStr) {
       const f = new Date(fechaStr);
@@ -640,7 +642,7 @@
       const picosLocales = [];
       for (let i = 1; i < valores.length - 1; i++) {
         if (valores[i] > valores[i - 1] && valores[i] >= valores[i + 1] && valores[i] > 0) {
-                    picosLocales.push({ index: i, valor: valores[i], label: labels[i] });
+          picosLocales.push({ index: i, valor: valores[i], label: labels[i] });
         }
       }
       const basePicos = picosLocales.length
@@ -861,4 +863,3 @@
   </script>
 </body>
 </html>
-
