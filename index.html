@@ -58,7 +58,7 @@
       background: #1a1d24;
       border: 1px solid #2b2f36;
       border-radius: 10px;
-      padding: 10px;
+      padding: 10px 8px;
       text-align: center;
       cursor: pointer;
       transition: border-color 0.15s, background 0.15s;
@@ -72,6 +72,8 @@
     }
     .comp-name { font-size: 0.76rem; color: #9ca3af; font-weight: 600; }
     .comp-time { font-size: 1.15rem; font-weight: 700; margin: 4px 0 2px; color: #f9fafb; }
+    .comp-age { font-size: 0.67rem; color: #6b7280; margin-bottom: 2px; }
+    .comp-age.stale { color: #eab308; }
     .comp-badge {
       font-size: 0.68rem;
       font-weight: 600;
@@ -91,8 +93,8 @@
     .decision-card.amarillo { border-color: #eab308; background: rgba(234, 179, 8, 0.1); }
     .decision-card.rojo { border-color: #ef4444; background: rgba(239, 68, 68, 0.1); }
     .decision-title { font-size: 0.98rem; font-weight: 700; margin-bottom: 4px; }
-    .decision-detail { font-size: 0.8rem; color: #d1d5db; line-height: 1.35; }
-    .decision-extra { font-size: 0.76rem; color: #9ca3af; margin-top: 5px; }
+    .decision-detail { font-size: 0.82rem; color: #d1d5db; line-height: 1.35; }
+    .decision-extra { font-size: 0.76rem; color: #9ca3af; margin-top: 5px; line-height: 1.35; }
 
     select {
       width: 100%;
@@ -120,6 +122,7 @@
     .stat-label { color: #9ca3af; font-size: 0.76rem; margin-bottom: 5px; }
     .stat-value { font-size: 1.2rem; font-weight: 700; color: #f9fafb; }
     .stat-sub { font-size: 0.73rem; color: #6b7280; margin-top: 4px; }
+    .stat-sub.stale { color: #eab308; }
     .card {
       background: #1a1d24;
       border: 1px solid #2b2f36;
@@ -128,6 +131,36 @@
       margin-bottom: 14px;
     }
     .card h2 { font-size: 0.98rem; margin: 0 0 10px 0; color: #e5e7eb; }
+
+    /* Controles de la gráfica */
+    .chart-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .range-group {
+      display: flex;
+      gap: 5px;
+    }
+    .ctrl-btn {
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid #2b2f36;
+      background: #13161c;
+      color: #9ca3af;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ctrl-btn.active {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #ffffff;
+    }
+
     .mensaje { color: #9ca3af; font-size: 0.8rem; margin-top: 10px; }
     .picos-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
     .picos-list li {
@@ -141,6 +174,39 @@
       font-size: 0.88rem;
     }
     .pico-badge { color: #fbbf24; font-weight: 700; }
+
+    /* Mini-tabla de mejor hora por día (mapa de calor) */
+    .heatmap-wrap {
+      overflow-x: auto;
+    }
+    .heatmap-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.74rem;
+      text-align: center;
+    }
+    .heatmap-table th, .heatmap-table td {
+      padding: 6px 4px;
+      border: 1px solid #262a31;
+    }
+    .heatmap-table th {
+      color: #9ca3af;
+      background: #13161c;
+      font-weight: 600;
+    }
+    .hm-day {
+      text-align: left;
+      padding-left: 8px !important;
+      color: #e5e7eb;
+      font-weight: 600;
+      background: #13161c;
+      white-space: nowrap;
+    }
+    .hm-empty { color: #4b5563; background: #14171d; }
+    .hm-low { color: #86efac; background: rgba(34, 197, 94, 0.18); font-weight: 600; }
+    .hm-mid { color: #fde047; background: rgba(234, 179, 8, 0.18); font-weight: 600; }
+    .hm-high { color: #fca5a5; background: rgba(239, 68, 68, 0.22); font-weight: 600; }
+
     footer {
       text-align: center;
       font-size: 0.72rem;
@@ -189,6 +255,11 @@
         <div id="carrilesInfo" class="stat-sub">Carriles: --</div>
       </div>
       <div class="stat-card">
+        <div class="stat-label">Cruzas aprox. a las</div>
+        <div id="horaCruce" class="stat-value">--</div>
+        <div id="actualizadoInfo" class="stat-sub">Actualizado: --</div>
+      </div>
+      <div class="stat-card">
         <div id="carrosLabel" class="stat-label">Carros aprox.</div>
         <div id="carrosAprox" class="stat-value">--</div>
         <div id="carrosSub" class="stat-sub">Estimación por carril</div>
@@ -211,6 +282,15 @@
     </div>
 
     <div class="card">
+      <div class="chart-controls">
+        <div class="range-group">
+          <button class="ctrl-btn range-btn" data-range="24h">24 h</button>
+          <button class="ctrl-btn range-btn" data-range="7d">7 días</button>
+          <button class="ctrl-btn range-btn" data-range="30d">30 días</button>
+          <button class="ctrl-btn range-btn active" data-range="60d">2 meses</button>
+        </div>
+        <button id="compararGraficaBtn" class="ctrl-btn">Comparar los 3</button>
+      </div>
       <canvas id="grafica"></canvas>
       <div id="estado" class="mensaje">Cargando datos...</div>
     </div>
@@ -222,6 +302,13 @@
       </ul>
     </div>
 
+    <div class="card">
+      <h2>Mejor hora por día (prom. min)</h2>
+      <div class="heatmap-wrap">
+        <table id="heatmapTable" class="heatmap-table"></table>
+      </div>
+    </div>
+
     <footer>
       Fuente de datos: CBP Border Wait Times (bwt.cbp.gov).<br />
       Aplicación independiente, no afiliada ni respaldada por U.S. Customs and Border Protection (CBP).
@@ -230,16 +317,33 @@
 
   <script>
     const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    const DIAS_CORTO = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0]; // Lunes a Domingo
+    const BLOQUES_HORA = [
+      { label: '00–05', hrs: [0, 1, 2, 3, 4, 5] },
+      { label: '06–09', hrs: [6, 7, 8, 9] },
+      { label: '10–13', hrs: [10, 11, 12, 13] },
+      { label: '14–17', hrs: [14, 15, 16, 17] },
+      { label: '18–21', hrs: [18, 19, 20, 21] },
+      { label: '22–23', hrs: [22, 23] }
+    ];
     const NOMBRES_PUENTES = {
       zaragoza: 'Zaragoza',
       libre: 'Libre',
       santafe: 'Santa Fe'
+    };
+    const COLORES_PUENTES = {
+      zaragoza: '#3b82f6',
+      libre: '#22c55e',
+      santafe: '#f97316'
     };
 
     let historialGlobal = [];
     let chartInstance = null;
     let laneActual = 'standard';
     let puenteActual = 'zaragoza';
+    let rangoActual = '60d';
+    let compararTres = false;
 
     function formatearFecha(fechaStr) {
       const f = new Date(fechaStr);
@@ -249,6 +353,33 @@
         hour: '2-digit',
         minute: '2-digit',
         hour12: false
+      });
+    }
+
+    function calcularAntiguedad(fechaStr) {
+      const ahora = Date.now();
+      const ts = new Date(fechaStr).getTime();
+      const diffMin = Math.max(0, Math.round((ahora - ts) / 60000));
+      const esViejo = diffMin >= 60;
+      let texto = '';
+      if (diffMin < 1) {
+        texto = 'Ahora mismo';
+      } else if (diffMin < 60) {
+        texto = `Hace ${diffMin} min`;
+      } else {
+        const hrs = Math.floor(diffMin / 60);
+        const mins = diffMin % 60;
+        texto = mins > 0 ? `Hace ${hrs} h ${mins} m` : `Hace ${hrs} h`;
+      }
+      return { texto, diffMin, esViejo };
+    }
+
+    function formatearHoraEstimada(minutosEspera) {
+      const llegada = new Date(Date.now() + minutosEspera * 60000);
+      return llegada.toLocaleTimeString('es-MX', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
       });
     }
 
@@ -266,6 +397,16 @@
         }
       }
       return serie.slice(-3400);
+    }
+
+    function filtrarPorRango(serie) {
+      if (!serie.length || rangoActual === '60d') return serie;
+      const msPorDia = 24 * 60 * 60 * 1000;
+      const diasMap = { '24h': 1, '7d': 7, '30d': 30 };
+      const dias = diasMap[rangoActual] || 60;
+      const ultimoTs = new Date(serie[serie.length - 1].fecha).getTime();
+      const limite = ultimoTs - dias * msPorDia;
+      return serie.filter(d => new Date(d.fecha).getTime() >= limite);
     }
 
     function renderizarComparativa() {
@@ -289,10 +430,12 @@
         const u = ultimos[c];
         const esRapido = masRapido === c && u !== null;
         const esSel = puenteActual === c;
+        const ant = u ? calcularAntiguedad(u.fecha) : null;
         return `
           <div class="comp-card ${esSel ? 'selected' : ''} ${esRapido ? 'fastest' : ''}" data-puente="${c}">
             <div class="comp-name">${NOMBRES_PUENTES[c]}</div>
             <div class="comp-time">${u ? u.minutos + ' min' : '--'}</div>
+            <div class="comp-age ${ant && ant.esViejo ? 'stale' : ''}">${ant ? ant.texto : 'Sin datos'}</div>
             <div class="comp-badge">${esRapido ? 'Más rápido' : ''}</div>
           </div>
         `;
@@ -325,11 +468,11 @@
       }
 
       const ultimo = datos[datos.length - 1];
+      const ant = calcularAntiguedad(ultimo.fecha);
       const fUlt = new Date(ultimo.fecha);
       const diaUlt = fUlt.getDay();
       const horaUlt = fUlt.getHours();
 
-      // Promedio habitual para ese día y hora (o solo esa hora si aún hay pocos días)
       const mismosDiaHora = datos.filter(d => {
         const f = new Date(d.fecha);
         return f.getDay() === diaUlt && Math.abs(f.getHours() - horaUlt) <= 1;
@@ -354,7 +497,11 @@
         detail.textContent = `Muy cerca de lo normal para esta hora (prom: ${promBase} min).`;
       }
 
-      // Pronóstico simple a +1 o +2 horas según historial
+      const partesExtra = [];
+      if (ant.esViejo) {
+        partesExtra.push(`Ojo: el último dato de CBP es de ${ant.texto.toLowerCase()}.`);
+      }
+
       const hSig1 = (horaUlt + 1) % 24;
       const hSig2 = (horaUlt + 2) % 24;
       const proximas = datos.filter(d => {
@@ -362,13 +509,11 @@
         return h === hSig1 || h === hSig2;
       });
 
-      const partesExtra = [];
       if (proximas.length >= 2) {
         const promProx = Math.round(proximas.reduce((a, b) => a + b.minutos, 0) / proximas.length);
         partesExtra.push(`En 1–2 h normalmente promedia ~${promProx} min.`);
       }
 
-      // Comparativa rápida vs Puente Libre (si estás viendo Zaragoza o Santa Fe)
       const uLibre = ultimos.libre;
       if (puenteActual !== 'libre' && uLibre) {
         const ahorro = uLibre.minutos - ultimo.minutos;
@@ -384,16 +529,190 @@
       extra.textContent = partesExtra.join(' ');
     }
 
+    function renderizarHeatmap(datos) {
+      const table = document.getElementById('heatmapTable');
+      let html = '<thead><tr><th>Día</th>';
+      BLOQUES_HORA.forEach(b => { html += `<th>${b.label}</th>`; });
+      html += '</tr></thead><tbody>';
+
+      ORDEN_DIAS.forEach((diaNum, idx) => {
+        html += `<tr><td class="hm-day">${DIAS_CORTO[idx]}</td>`;
+        BLOQUES_HORA.forEach(b => {
+          const vals = datos.filter(d => {
+            const f = new Date(d.fecha);
+            return f.getDay() === diaNum && b.hrs.includes(f.getHours());
+          }).map(d => d.minutos);
+
+          if (!vals.length) {
+            html += '<td class="hm-empty">—</td>';
+          } else {
+            const prom = Math.round(vals.reduce((a, c) => a + c, 0) / vals.length);
+            let cls = 'hm-low';
+            if (prom >= 60) cls = 'hm-high';
+            else if (prom >= 30) cls = 'hm-mid';
+            html += `<td class="${cls}">${prom}m</td>`;
+          }
+        });
+        html += '</tr>';
+      });
+
+      html += '</tbody>';
+      table.innerHTML = html;
+    }
+
+    function renderizarGrafica(datosFiltrados) {
+      if (chartInstance) chartInstance.destroy();
+
+      if (compararTres) {
+        const sZ = filtrarPorRango(obtenerSerie('zaragoza', laneActual));
+        const sL = filtrarPorRango(obtenerSerie('libre', laneActual));
+        const sS = filtrarPorRango(obtenerSerie('santafe', laneActual));
+
+        const todasFechas = [...new Set([...sZ, ...sL, ...sS].map(d => d.fecha))].sort();
+        const mapZ = new Map(sZ.map(d => [d.fecha, d.minutos]));
+        const mapL = new Map(sL.map(d => [d.fecha, d.minutos]));
+        const mapS = new Map(sS.map(d => [d.fecha, d.minutos]));
+
+        const labels = todasFechas.map(f => formatearFecha(f));
+        const valoresMax = [...sZ, ...sL, ...sS].map(d => d.minutos);
+        const maxVal = Math.max(...valoresMax, 10);
+
+        chartInstance = new Chart(document.getElementById('grafica'), {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Zaragoza',
+                data: todasFechas.map(f => mapZ.has(f) ? mapZ.get(f) : null),
+                borderColor: COLORES_PUENTES.zaragoza,
+                borderWidth: 2,
+                spanGaps: true,
+                tension: 0.2,
+                pointRadius: 0
+              },
+              {
+                label: 'Libre',
+                data: todasFechas.map(f => mapL.has(f) ? mapL.get(f) : null),
+                borderColor: COLORES_PUENTES.libre,
+                borderWidth: 2,
+                spanGaps: true,
+                tension: 0.2,
+                pointRadius: 0
+              },
+              {
+                label: 'Santa Fe',
+                data: todasFechas.map(f => mapS.has(f) ? mapS.get(f) : null),
+                borderColor: COLORES_PUENTES.santafe,
+                borderWidth: 2,
+                spanGaps: true,
+                tension: 0.2,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+              x: {
+                ticks: { maxTicksLimit: 7, color: '#9ca3af' },
+                grid: { color: 'rgba(255,255,255,0.05)' }
+              },
+              y: {
+                beginAtZero: true,
+                suggestedMax: maxVal + 10,
+                ticks: { color: '#9ca3af' },
+                grid: { color: 'rgba(255,255,255,0.08)' }
+              }
+            },
+            plugins: {
+              legend: { labels: { color: '#e5e7eb' } }
+            }
+          }
+        });
+        return;
+      }
+
+      const labels = datosFiltrados.map(d => formatearFecha(d.fecha));
+      const valores = datosFiltrados.map(d => d.minutos);
+
+      const picosLocales = [];
+      for (let i = 1; i < valores.length - 1; i++) {
+        if (valores[i] > valores[i - 1] && valores[i] >= valores[i + 1] && valores[i] > 0) {
+                    picosLocales.push({ index: i, valor: valores[i], label: labels[i] });
+        }
+      }
+      const basePicos = picosLocales.length
+        ? picosLocales
+        : datosFiltrados.map((d, i) => ({ index: i, valor: d.minutos, label: labels[i] }));
+
+      const top3 = [...basePicos].sort((a, b) => b.valor - a.valor).slice(0, 3);
+      const topIndices = new Set(top3.map(p => p.index));
+
+      document.getElementById('topPicosList').innerHTML = top3.map((p, idx) => `
+        <li>
+          <span>#${idx + 1} — ${p.label}</span>
+          <span class="pico-badge">${p.valor} min</span>
+        </li>
+      `).join('');
+
+      const maxVal = Math.max(...valores, 10);
+
+      chartInstance = new Chart(document.getElementById('grafica'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: `${NOMBRES_PUENTES[puenteActual]} (min)`,
+            data: valores,
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59, 130, 246, 0.15)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.2,
+            pointRadius: valores.map((_, i) => topIndices.has(i) ? 4 : 0),
+            pointBackgroundColor: '#fbbf24'
+          }]
+        },
+        options: {
+          responsive: true,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            x: {
+              ticks: { maxTicksLimit: 7, color: '#9ca3af' },
+              grid: { color: 'rgba(255,255,255,0.05)' }
+            },
+            y: {
+              beginAtZero: true,
+              suggestedMax: maxVal + 10,
+              ticks: { color: '#9ca3af' },
+              grid: { color: 'rgba(255,255,255,0.08)' }
+            }
+          },
+          plugins: {
+            legend: { labels: { color: '#e5e7eb' } }
+          }
+        }
+      });
+    }
+
     function renderizar() {
       const estado = document.getElementById('estado');
       const ultimos = renderizarComparativa();
       const datos = obtenerSerie(puenteActual, laneActual);
 
       actualizarSemaforo(datos, ultimos);
+      renderizarHeatmap(datos);
+
+      const actEl = document.getElementById('actualizadoInfo');
 
       if (!datos.length) {
         document.getElementById('esperaActual').textContent = '--';
         document.getElementById('carrilesInfo').textContent = 'Sin datos aún para esta línea';
+        document.getElementById('horaCruce').textContent = '--';
+        actEl.textContent = 'Actualizado: --';
+        actEl.className = 'stat-sub';
         document.getElementById('carrosAprox').textContent = '--';
         document.getElementById('velocidadFila').textContent = '--';
         document.getElementById('velocidadSub').textContent = 'Tendencia reciente';
@@ -403,7 +722,9 @@
         document.getElementById('mejorHoraSub').textContent = 'Promedio más bajo';
         document.getElementById('topPicosList').innerHTML = '<li>Esperando registros de CBP para este puente/carril...</li>';
         estado.textContent = 'Aún no hay lecturas guardadas para esta combinación.';
-        if (chartInstance) {
+        if (compararTres) {
+          renderizarGrafica([]);
+        } else if (chartInstance) {
           chartInstance.destroy();
           chartInstance = null;
         }
@@ -412,9 +733,13 @@
 
       const ultimo = datos[datos.length - 1];
       const carriles = ultimo.carriles > 0 ? ultimo.carriles : 1;
+      const ant = calcularAntiguedad(ultimo.fecha);
 
       document.getElementById('esperaActual').textContent = `${ultimo.minutos} min`;
       document.getElementById('carrilesInfo').textContent = `Carriles abiertos: ${ultimo.carriles}`;
+      document.getElementById('horaCruce').textContent = formatearHoraEstimada(ultimo.minutos);
+      actEl.textContent = ant.texto;
+      actEl.className = ant.esViejo ? 'stat-sub stale' : 'stat-sub';
 
       const carrosLabel = document.getElementById('carrosLabel');
       const carrosSub = document.getElementById('carrosSub');
@@ -486,70 +811,10 @@
         document.getElementById('mejorHoraSub').textContent = `Prom: ${Math.round(minPromHora)} min`;
       }
 
-      const labels = datos.map(d => formatearFecha(d.fecha));
-      const valores = datos.map(d => d.minutos);
+      const datosFiltrados = filtrarPorRango(datos);
+      estado.textContent = `Mostrando ${datosFiltrados.length} de ${datos.length} registro(s). Último: ${ultimo.fecha.replace('T', ' ')} (${ultimo.minutos} min).`;
 
-      const picosLocales = [];
-      for (let i = 1; i < valores.length - 1; i++) {
-        if (valores[i] > valores[i - 1] && valores[i] >= valores[i + 1] && valores[i] > 0) {
-          picosLocales.push({ index: i, valor: valores[i], label: labels[i] });
-        }
-      }
-      const basePicos = picosLocales.length
-        ? picosLocales
-        : datos.map((d, i) => ({ index: i, valor: d.minutos, label: labels[i] }));
-
-      const top3 = [...basePicos].sort((a, b) => b.valor - a.valor).slice(0, 3);
-      const topIndices = new Set(top3.map(p => p.index));
-
-      document.getElementById('topPicosList').innerHTML = top3.map((p, idx) => `
-        <li>
-          <span>#${idx + 1} — ${p.label}</span>
-          <span class="pico-badge">${p.valor} min</span>
-        </li>
-      `).join('');
-
-      estado.textContent = `Mostrando ${datos.length} registro(s). Último: ${ultimo.fecha.replace('T', ' ')} (${ultimo.minutos} min).`;
-
-      if (chartInstance) chartInstance.destroy();
-      const maxVal = Math.max(...valores, 10);
-
-      chartInstance = new Chart(document.getElementById('grafica'), {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [{
-            label: 'Espera (min)',
-            data: valores,
-            borderColor: '#3b82f6',
-            backgroundColor: 'rgba(59, 130, 246, 0.15)',
-            borderWidth: 2,
-            fill: true,
-            tension: 0.2,
-            pointRadius: valores.map((_, i) => topIndices.has(i) ? 4 : 0),
-            pointBackgroundColor: '#fbbf24'
-          }]
-        },
-        options: {
-          responsive: true,
-          interaction: { mode: 'index', intersect: false },
-          scales: {
-            x: {
-              ticks: { maxTicksLimit: 7, color: '#9ca3af' },
-              grid: { color: 'rgba(255,255,255,0.05)' }
-            },
-            y: {
-              beginAtZero: true,
-              suggestedMax: maxVal + 10,
-              ticks: { color: '#9ca3af' },
-              grid: { color: 'rgba(255,255,255,0.08)' }
-            }
-          },
-          plugins: {
-            legend: { labels: { color: '#e5e7eb' } }
-          }
-        }
-      });
+      renderizarGrafica(datosFiltrados);
     }
 
     async function iniciar() {
@@ -576,7 +841,24 @@
       });
     });
 
+    document.querySelectorAll('.range-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        rangoActual = btn.dataset.range;
+        renderizar();
+      });
+    });
+
+    document.getElementById('compararGraficaBtn').addEventListener('click', (e) => {
+      compararTres = !compararTres;
+      e.target.classList.toggle('active', compararTres);
+      e.target.textContent = compararTres ? 'Viendo los 3' : 'Comparar los 3';
+      renderizar();
+    });
+
     iniciar();
   </script>
 </body>
 </html>
+
