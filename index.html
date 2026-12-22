@@ -216,7 +216,7 @@
     .hm-empty { color: #4b5563; background: #14171d; }
     .hm-low { color: #86efac; background: rgba(34, 197, 94, 0.18); font-weight: 600; }
     .hm-mid { color: #fde047; background: rgba(234, 179, 8, 0.18); font-weight: 600; }
-        .hm-high { color: #fca5a5; background: rgba(239, 68, 68, 0.22); font-weight: 600; }
+    .hm-high { color: #fca5a5; background: rgba(239, 68, 68, 0.22); font-weight: 600; }
 
     footer {
       text-align: center;
@@ -362,8 +362,8 @@
     let compararTres = true;
 
     function puenteTieneCarril(puente, lane) {
-      // El Puente Libre (Córdova-Américas) no cuenta con carril SENTRI
-      if (puente === 'libre' && lane === 'sentri') return false;
+      // Ni el Puente Libre ni Santa Fe cuentan con carril SENTRI vehicular
+      if ((puente === 'libre' || puente === 'santafe') && lane === 'sentri') return false;
       return true;
     }
 
@@ -490,7 +490,7 @@
 
       if (!puenteTieneCarril(puenteActual, laneActual)) {
         title.textContent = 'No disponible';
-        detail.textContent = 'El Puente Libre (Córdova-Américas) no cuenta con carril SENTRI.';
+        detail.textContent = `El puente ${NOMBRES_PUENTES[puenteActual]} no cuenta con carril SENTRI vehicular.`;
         extra.textContent = 'Para cruzar por SENTRI, selecciona Zaragoza.';
         return;
       }
@@ -544,7 +544,7 @@
         return h === hSig1 || h === hSig2;
       });
 
-            if (proximas.length >= 2) {
+      if (proximas.length >= 2) {
         const promProx = Math.round(proximas.reduce((a, b) => a + b.minutos, 0) / proximas.length);
         partesExtra.push(`En 1–2 h normalmente promedia ~${promProx} min.`);
       }
@@ -748,8 +748,9 @@
       const actEl = document.getElementById('actualizadoInfo');
 
       if (!datos.length) {
-        document.getElementById('esperaActual').textContent = !puenteTieneCarril(puenteActual, laneActual) ? 'N/A' : '--';
-        document.getElementById('carrilesInfo').textContent = !puenteTieneCarril(puenteActual, laneActual) ? 'Sin carril SENTRI' : 'Sin datos aún para esta línea';
+        const tieneCarril = puenteTieneCarril(puenteActual, laneActual);
+        document.getElementById('esperaActual').textContent = !tieneCarril ? 'N/A' : '--';
+        document.getElementById('carrilesInfo').textContent = !tieneCarril ? 'Sin carril SENTRI' : 'Sin datos aún para esta línea';
         document.getElementById('horaCruce').textContent = '--';
         actEl.textContent = 'Actualizado: --';
         actEl.className = 'stat-sub';
@@ -760,11 +761,11 @@
         document.getElementById('mejorDiaSub').textContent = 'Promedio más bajo';
         document.getElementById('mejorHora').textContent = '--';
         document.getElementById('mejorHoraSub').textContent = 'Promedio más bajo';
-        document.getElementById('topPicosList').innerHTML = !puenteTieneCarril(puenteActual, laneActual)
-          ? '<li>El Puente Libre no tiene carril SENTRI.</li>'
+        document.getElementById('topPicosList').innerHTML = !tieneCarril
+          ? `<li>El puente ${NOMBRES_PUENTES[puenteActual]} no tiene carril SENTRI.</li>`
           : '<li>Esperando registros de CBP para este puente/carril...</li>';
-        estado.textContent = !puenteTieneCarril(puenteActual, laneActual)
-          ? 'Mostrando comparativa disponible (el Puente Libre no tiene SENTRI).'
+        estado.textContent = !tieneCarril
+          ? 'Mostrando comparativa disponible (este puente no tiene SENTRI).'
           : 'Aún no hay lecturas guardadas para esta combinación.';
         if (compararTres) {
           renderizarGrafica([]);
@@ -905,4 +906,3 @@
   </script>
 </body>
 </html>
-
