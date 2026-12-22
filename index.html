@@ -192,8 +192,8 @@
       const serie = [];
       for (const r of historialGlobal) {
         if (!r || !r.fecha) continue;
-        // Compatibilidad con registros viejos de Zaragoza (formato plano)
-        if (typeof r.minutos === 'number' && puente === 'zaragoza' && lane === 'standard') {
+        // Compatibilidad con registros viejos de Zaragoza (ignora los -1)
+        if (typeof r.minutos === 'number' && r.minutos >= 0 && puente === 'zaragoza' && lane === 'standard') {
           serie.push({ fecha: r.fecha, minutos: r.minutos, carriles: r.carriles ?? 0 });
           continue;
         }
