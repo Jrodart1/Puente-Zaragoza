@@ -59,20 +59,15 @@
     }
     .comparativa-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
       margin-bottom: 12px;
-    }
-    @media (min-width: 640px) {
-      .comparativa-grid {
-        grid-template-columns: repeat(4, 1fr);
-      }
     }
     .comp-card {
       background: #1a1d24;
       border: 1px solid #2b2f36;
       border-radius: 10px;
-      padding: 10px 8px;
+      padding: 8px 4px;
       text-align: center;
       cursor: pointer;
       transition: border-color 0.15s, background 0.15s;
@@ -84,15 +79,15 @@
     .comp-card.fastest {
       border-color: #22c55e;
     }
-    .comp-name { font-size: 0.76rem; color: #9ca3af; font-weight: 600; }
-    .comp-time { font-size: 1.15rem; font-weight: 700; margin: 4px 0 2px; color: #f9fafb; }
-    .comp-age { font-size: 0.67rem; color: #6b7280; margin-bottom: 2px; }
+    .comp-name { font-size: 0.68rem; color: #9ca3af; font-weight: 600; }
+    .comp-time { font-size: 0.92rem; font-weight: 700; margin: 3px 0 2px; color: #f9fafb; }
+    .comp-age { font-size: 0.58rem; color: #6b7280; margin-bottom: 2px; }
     .comp-age.stale { color: #eab308; }
     .comp-badge {
-      font-size: 0.68rem;
+      font-size: 0.58rem;
       font-weight: 600;
       color: #22c55e;
-      min-height: 14px;
+      min-height: 12px;
     }
     .decision-card {
       border-radius: 10px;
@@ -634,7 +629,15 @@
               }
             },
             plugins: {
-              legend: { labels: { color: '#e5e7eb' } }
+              legend: {
+                labels: {
+                  color: '#e5e7eb',
+                  boxWidth: 10,
+                  boxHeight: 10,
+                  padding: 8,
+                  font: { size: 10 }
+                }
+              }
             }
           }
         });
@@ -698,7 +701,15 @@
             }
           },
           plugins: {
-            legend: { labels: { color: '#e5e7eb' } }
+            legend: {
+              labels: {
+                color: '#e5e7eb',
+                boxWidth: 10,
+                boxHeight: 10,
+                padding: 8,
+                font: { size: 10 }
+              }
+            }
           }
         }
       });
