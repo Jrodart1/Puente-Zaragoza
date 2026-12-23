@@ -1,0 +1,39 @@
+function obtenerSemanaISO(fechaStr) {
+  const d = new Date(fechaStr);
+  if (isNaN(d.getTime())) return null;
+  const target = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = target.getUTCDay() || 7;
+  target.setUTCDate(target.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
+  const semana = Math.ceil((((target - yearStart) / 86400000) + 1) / 7);
+  return { anio: target.getUTCFullYear(), semana };
+}
+
+function calcularResumenSemanal(historial, puenteClave, carrilClave) {
+  const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+  const grupos = {};
+
+  for (const reg of historial) {
+    const min = obtenerMinutos(reg, puenteClave, carrilClave);
+    if (min === null) continue;
+    const info = obtenerSemanaISO(reg.fecha);
+    if (!info) continue;
+
+    const key = `${info.anio}-S${String(info.semana).padStart(2, "0")}`;
+    const d = new Date(reg.fecha);
+    const etiqueta = `${DIAS[d.getDay()]} ${d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hour12: true })}`;
+
+    if (!grupos[key]) {
+      grupos[key] = { anio: info.anio, semana: info.semana, pico: null, bajo: null };
+    }
+    if (!grupos[key].pico || min > grupos[key].pico.min) {
+      grupos[key].pico = { min, etiqueta };
+    }
+    if (!grupos[key].bajo || min < grupos[key].bajo.min) {
+      grupos[key].bajo = { min, etiqueta };
+    }
+  }
+
+  // Ordenar de la semana más reciente a la más vieja
+  return Object.values(grupos).sort((a, b) => (b.anio - a.anio) || (b.semana - a.semana));
+}
