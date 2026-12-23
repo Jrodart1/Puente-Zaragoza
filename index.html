@@ -6,6 +6,8 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0d1117" />
   <title>Monitor Puentes Juárez</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -293,6 +295,12 @@
   </footer>
 
   <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+
     let historial = [];
     let carrilActual = "ready";
     let horasRango = 24;
@@ -393,10 +401,10 @@
     function colorBarraRelativo(val, minGlobal, maxGlobal) {
       if (maxGlobal === minGlobal) return "#3fb950";
       const ratio = (val - minGlobal) / (maxGlobal - minGlobal);
-      if (ratio <= 0.25) return "#3fb950"; // Verde (más ligera)
-      if (ratio <= 0.50) return "#d29922"; // Amarillo
-      if (ratio <= 0.75) return "#db6d28"; // Naranja
-      return "#f85149";                    // Rojo (más pesada)
+      if (ratio <= 0.25) return "#3fb950";
+      if (ratio <= 0.50) return "#d29922";
+      if (ratio <= 0.75) return "#db6d28";
+      return "#f85149";
     }
 
     function renderizarResumenSemanal(puenteClave) {
