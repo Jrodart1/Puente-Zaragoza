@@ -107,14 +107,14 @@
       margin-bottom: 14px;
     }
 
-    .grafica-box, .picos-box {
+    .grafica-box, .picos-box, .semanal-box {
       background: #161b22;
       border: 1px solid #30363d;
       border-radius: 12px;
       padding: 14px;
       margin-bottom: 14px;
     }
-    .picos-box h2 {
+    .picos-box h2, .semanal-box h2 {
       font-size: 15px;
       color: #fff;
       margin-bottom: 10px;
@@ -140,6 +140,54 @@
       padding: 10px 12px;
       font-size: 13px;
       color: #8b949e;
+    }
+
+    /* Tabla semanal con barrita dinámica */
+    .tabla-wrap {
+      overflow-x: auto;
+    }
+    table.tabla-semanal {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .tabla-semanal th {
+      text-align: left;
+      color: #8b949e;
+      font-weight: 600;
+      padding: 6px 6px 8px;
+      border-bottom: 1px solid #30363d;
+      white-space: nowrap;
+    }
+    .tabla-semanal td {
+      padding: 9px 6px;
+      border-bottom: 1px solid #21262d;
+      vertical-align: middle;
+    }
+    .tabla-semanal tr:last-child td { border-bottom: none; }
+    .sem-label { font-weight: 700; color: #fff; white-space: nowrap; }
+    .sem-sub { display: block; font-size: 10px; color: #8b949e; font-weight: 400; }
+    .sem-val { font-weight: 700; color: #f0f6fc; }
+    .sem-hora { display: block; font-size: 11px; color: #8b949e; }
+    .barra-celda { min-width: 90px; width: 30%; }
+    .barra-wrap {
+      width: 100%;
+      height: 10px;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .barra-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease, background-color 0.3s ease;
+    }
+    .barra-txt {
+      font-size: 10px;
+      color: #8b949e;
+      margin-top: 3px;
+      text-align: right;
     }
 
     .rangos {
@@ -230,6 +278,13 @@
     </div>
   </div>
 
+  <div class="semanal-box">
+    <h2>Resumen semanal histórico</h2>
+    <div id="contenedor-semanal">
+      <div class="pico-vacio">Esperando registros semanales para este puente/carril...</div>
+    </div>
+  </div>
+
   <footer>
     Datos: CBP Border Wait Times · Hecho por Jrodart1 con apoyo de Gemini<br />
     <a href="privacidad.html">Política de Privacidad</a>
@@ -282,7 +337,6 @@
 
       if (!puntos.length) return [];
 
-      // Detectar máximos locales (sube y baja en la gráfica)
       const candidatos = [];
       for (let i = 0; i < puntos.length; i++) {
         const prev = i > 0 ? puntos[i - 1].minutos : -1;
@@ -293,7 +347,6 @@
         }
       }
 
-      // Ordenar de mayor a menor y exigir al menos 60 min de separación
       candidatos.sort((a, b) => b.minutos - a.minutos);
       const top3 = [];
       const SEPARACION_MS = 60 * 60 * 1000;
@@ -304,7 +357,6 @@
         if (top3.length === 3) break;
       }
 
-      // Ordenar cronológicamente para mostrar los picos del día en orden
       return top3.sort((a, b) => a.t - b.t);
     }
 
@@ -325,13 +377,111 @@
       `).join("");
     }
 
+    function obtenerSemanaISO(fechaStr) {
+      const d = new Date(fechaStr);
+      if (isNaN(d.getTime())) return null;
+      const target = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const dayNum = target.getUTCDay() || 7;
+      target.setUTCDate(target.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
+      const semana = Math.ceil((((target - yearStart) / 86400000) + 1) / 7);
+      return { anio: target.getUTCFullYear(), semana };
+    }
+
+    function colorBarraRelativo(val, minGlobal, maxGlobal) {
+      if (maxGlobal === minGlobal) return "#3fb950";
+      const ratio = (val - minGlobal) / (maxGlobal - minGlobal);
+      if (ratio <= 0.25) return "#3fb950"; // Verde (más ligera)
+      if (ratio <= 0.50) return "#d29922"; // Amarillo
+      if (ratio <= 0.75) return "#db6d28"; // Naranja
+      return "#f85149";                    // Rojo (más pesada)
+    }
+
+    function renderizarResumenSemanal(puenteClave) {
+      const cont = document.getElementById("contenedor-semanal");
+      const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+      const grupos = {};
+
+      for (const reg of historial) {
+        const min = obtenerMinutos(reg, puenteClave, carrilActual);
+        if (min === null) continue;
+        const info = obtenerSemanaISO(reg.fecha);
+        if (!info) continue;
+
+        const key = `${info.anio}-S${String(info.semana).padStart(2, "0")}`;
+        const d = new Date(reg.fecha);
+        const diaHora = `${DIAS[d.getDay()]} ${d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hour12: true })}`;
+
+        if (!grupos[key]) {
+          grupos[key] = { anio: info.anio, semana: info.semana, pico: null, bajo: null };
+        }
+        if (!grupos[key].pico || min > grupos[key].pico.min) {
+          grupos[key].pico = { min, diaHora };
+        }
+        if (!grupos[key].bajo || min < grupos[key].bajo.min) {
+          grupos[key].bajo = { min, diaHora };
+        }
+      }
+
+      const filas = Object.values(grupos).sort((a, b) => (b.anio - a.anio) || (b.semana - a.semana));
+      if (!filas.length) {
+        cont.innerHTML = `<div class="pico-vacio">Esperando registros semanales para este puente/carril...</div>`;
+        return;
+      }
+
+      const maxPico = Math.max(...filas.map(f => f.pico.min), 1);
+      const minPico = Math.min(...filas.map(f => f.pico.min));
+
+      const htmlFilas = filas.map(f => {
+        const pct = Math.max(4, Math.round((f.pico.min / maxPico) * 100));
+        const color = colorBarraRelativo(f.pico.min, minPico, maxPico);
+        return `
+          <tr>
+            <td>
+              <span class="sem-label">Sem ${f.semana}</span>
+              <span class="sem-sub">${f.anio}</span>
+            </td>
+            <td>
+              <span class="sem-val">${f.pico.min} min</span>
+              <span class="sem-hora">${f.pico.diaHora}</span>
+            </td>
+            <td>
+              <span class="sem-val">${f.bajo.min} min</span>
+              <span class="sem-hora">${f.bajo.diaHora}</span>
+            </td>
+            <td class="barra-celda">
+              <div class="barra-wrap">
+                <div class="barra-fill" style="width: ${pct}%; background: ${color};"></div>
+              </div>
+              <div class="barra-txt">${f.pico.min}m máx</div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      cont.innerHTML = `
+        <div class="tabla-wrap">
+          <table class="tabla-semanal">
+            <thead>
+              <tr>
+                <th>Semana</th>
+                <th>Pico</th>
+                <th>Más bajo</th>
+                <th>Intensidad</th>
+              </tr>
+            </thead>
+            <tbody>${htmlFilas}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
     function renderizar() {
       if (!historial.length) return;
       const ultimo = historial[historial.length - 1];
       const textoHace = haceCuanto(ultimo.fecha);
       const minSinActualizar = Math.floor((Date.now() - new Date(ultimo.fecha).getTime()) / 60000);
 
-      // Aviso si CBP / datos llevan más de 30 min sin actualizar
       const aviso = document.getElementById("aviso-cbp");
       if (minSinActualizar > 30) {
         aviso.style.display = "block";
@@ -340,7 +490,6 @@
         aviso.style.display = "none";
       }
 
-      // Buscar el más rápido
       let menorMin = Infinity;
       let masRapido = null;
       const tiempos = {};
@@ -353,7 +502,6 @@
         }
       }
 
-      // Render tarjetas
       const grid = document.getElementById("grid-puentes");
       grid.innerHTML = "";
       for (const p of PUENTES) {
@@ -370,7 +518,6 @@
         grid.appendChild(card);
       }
 
-      // Cuadro comparativo usando el puente seleccionado y el más rápido real
       const selClave = document.getElementById("selector-puente").value;
       const selPuente = PUENTES.find(p => p.clave === selClave) || PUENTES[0];
       const mSel = tiempos[selClave];
@@ -398,6 +545,7 @@
 
       renderizarGrafica(ultimo, selClave);
       renderizarPicos(selClave);
+      renderizarResumenSemanal(selClave);
     }
 
     function renderizarGrafica(ultimo, selClave) {
@@ -409,7 +557,6 @@
 
       for (let i = 0; i < filtrados.length; i++) {
         const reg = filtrados[i];
-        // Si hay un salto mayor a 40 min, insertamos null para que se dibuje línea punteada
         if (i > 0) {
           const diffMin = (new Date(reg.fecha) - new Date(filtrados[i - 1].fecha)) / 60000;
           if (diffMin > 40) {
