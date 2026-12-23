@@ -3,127 +3,195 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Puentes Juárez – El Paso</title>
+  <title>Monitor Puentes Juárez</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #121212;
+      background: #0d1117;
       color: #e6edf3;
       padding: 16px;
       max-width: 760px;
       margin: 0 auto;
     }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-    }
-    h1 { font-size: 22px; color: #fff; }
-    #btn-actualizar {
-      background: #1f6feb;
-      color: #fff;
-      border: none;
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    #ultima-actualizacion {
-      font-size: 13px;
-      color: #9e9e9e;
+    h1 { font-size: 24px; color: #fff; margin-bottom: 2px; }
+    .subtitulo { font-size: 13px; color: #8b949e; margin-bottom: 12px; }
+
+    .disclaimer {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #8b949e;
+      line-height: 1.4;
       margin-bottom: 14px;
     }
+
     #aviso-cbp {
       display: none;
       background: #3d2e00;
       color: #f2cc60;
       border: 1px solid #9e6a03;
-      padding: 12px;
       border-radius: 10px;
-      margin-bottom: 14px;
-      font-size: 14px;
+      padding: 12px;
+      font-size: 13px;
       line-height: 1.4;
+      margin-bottom: 14px;
     }
-    .card {
-      background: #1e1e1e;
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 12px;
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
     }
-    .card h2 {
-      font-size: 17px;
-      margin-bottom: 10px;
-      color: #fff;
-    }
-    .fila {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 5px 0;
-      font-size: 15px;
-      color: #cccccc;
-    }
-    .badge {
-      padding: 4px 10px;
+    .tab {
+      background: #161b22;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      padding: 9px 6px;
       border-radius: 8px;
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: #1f6feb;
+      border-color: #1f6feb;
       color: #fff;
-      min-width: 78px;
+    }
+
+    .grid-puentes {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 520px) {
+      .grid-puentes { grid-template-columns: repeat(2, 1fr); }
+    }
+    .card-puente {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 10px 8px;
       text-align: center;
     }
-    .grafica-box {
-      background: #1e1e1e;
-      border-radius: 14px;
-      padding: 16px;
-      margin-top: 16px;
+    .card-puente.rapido { border-color: #2ea043; }
+    .card-puente.zaragoza { border-color: #1f6feb; }
+    .card-puente .nombre { font-size: 12px; color: #8b949e; margin-bottom: 4px; }
+    .card-puente .tiempo { font-size: 20px; font-weight: 700; color: #fff; }
+    .card-puente .hace { font-size: 11px; color: #8b949e; margin-top: 2px; }
+    .card-puente .tag { font-size: 11px; color: #3fb950; font-weight: 700; margin-top: 3px; }
+
+    .box-estado {
+      background: #1e190c;
+      border: 1px solid #9e6a03;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
     }
-    .grafica-box h3 {
-      font-size: 16px;
+    .box-estado .titulo-estado { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+    .box-estado .desc-estado { font-size: 13px; color: #c9d1d9; line-height: 1.45; }
+
+    select {
+      width: 100%;
+      background: #161b22;
+      color: #fff;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+
+    .grafica-box {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .rangos {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
       margin-bottom: 10px;
     }
-    select {
-      background: #2d2d2d;
-      color: #fff;
-      border: 1px solid #444;
+    .btn-rango {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      padding: 6px 12px;
       border-radius: 8px;
-      padding: 6px 10px;
-      margin-bottom: 12px;
-      font-size: 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
     }
+    .btn-rango.active {
+      background: #1f6feb;
+      border-color: #1f6feb;
+      color: #fff;
+    }
+    .pie-grafica {
+      font-size: 12px;
+      color: #8b949e;
+      margin-top: 10px;
+      line-height: 1.4;
+    }
+
     footer {
       text-align: center;
       font-size: 12px;
-      color: #888;
-      margin-top: 22px;
+      color: #8b949e;
+      margin-top: 20px;
       line-height: 1.6;
     }
     footer a { color: #58a6ff; text-decoration: none; }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Puentes Juárez – El Paso</h1>
-    <button id="btn-actualizar">Actualizar</button>
-  </header>
 
-  <div id="ultima-actualizacion">Cargando tiempos de CBP...</div>
+  <h1>Monitor Puentes Juárez</h1>
+  <div class="subtitulo" id="sub-registros">Cargando historial...</div>
+
+  <div class="disclaimer">
+    Datos tomados de CBP Border Wait Times (bwt.cbp.gov). Esta página <strong>no es un sitio oficial de CBP</strong> ni está afiliada o respaldada por U.S. Customs and Border Protection.
+  </div>
+
   <div id="aviso-cbp"></div>
-  <div id="tarjetas"></div>
+
+  <div class="tabs">
+    <button class="tab active" data-carril="ready">Ready Lane</button>
+    <button class="tab" data-carril="sentri">SENTRI</button>
+    <button class="tab" data-carril="standard">Normal</button>
+    <button class="tab" data-carril="peatonal">A pie</button>
+  </div>
+
+  <div class="grid-puentes" id="grid-puentes"></div>
+
+  <div class="box-estado" id="box-estado">
+    <div class="titulo-estado" id="estado-titulo">Cargando...</div>
+    <div class="desc-estado" id="estado-desc">Consultando tiempos actuales.</div>
+  </div>
+
+  <select id="selector-puente">
+    <option value="zaragoza">Puente Zaragoza (Ysleta)</option>
+    <option value="libre">Puente Libre (Córdova)</option>
+    <option value="santafe">Puente Santa Fe (Paso del Norte)</option>
+    <option value="stanton">Puente Stanton (Lerdo)</option>
+  </select>
 
   <div class="grafica-box">
-    <h3>Historial reciente (Estándar)</h3>
-    <select id="selector-puente">
-      <option value="zaragoza">Zaragoza (Ysleta)</option>
-      <option value="libre">Libre (Córdova)</option>
-      <option value="santafe">Santa Fe (Paso del Norte)</option>
-      <option value="stanton">Stanton (Lerdo)</option>
-    </select>
+    <div class="rangos">
+      <button class="btn-rango active" data-horas="24">24 h</button>
+      <button class="btn-rango" data-horas="168">Última semana</button>
+      <button class="btn-rango" data-horas="1440">2 meses</button>
+      <button class="btn-rango" data-horas="2160">3 meses</button>
+    </div>
     <canvas id="grafica"></canvas>
+    <div class="pie-grafica" id="pie-grafica"></div>
   </div>
 
   <footer>
@@ -132,163 +200,201 @@
   </footer>
 
   <script>
-    let historialGlobal = [];
+    let historial = [];
+    let carrilActual = "ready";
+    let horasRango = 24;
     let chartInstance = null;
 
-    const PUENTES_NOMBRES = [
-      ["zaragoza", "Zaragoza (Ysleta)"],
-      ["libre", "Libre (Córdova)"],
-      ["santafe", "Santa Fe (Paso del Norte)"],
-      ["stanton", "Stanton (Lerdo)"],
+    const PUENTES = [
+      { clave: "zaragoza", nombre: "Zaragoza", color: "#2f81f7" },
+      { clave: "libre",    nombre: "Libre",    color: "#3fb950" },
+      { clave: "santafe",  nombre: "Santa Fe", color: "#f78166" },
+      { clave: "stanton",  nombre: "Stanton",  color: "#a371f7" },
     ];
 
-    const CARRILES = [
-      ["standard", "Estándar"],
-      ["ready", "Ready Lane"],
-      ["sentri", "SENTRI"],
-      ["peatonal", "Peatonal"],
-    ];
-
-    function colorEspera(min) {
-      if (min === null || min === undefined) return "#757575"; // Gris
-      if (min <= 30) return "#2ea043"; // Verde
-      if (min <= 60) return "#d29922"; // Amarillo
-      return "#f85149";                // Rojo
+    function obtenerMinutos(registro, puenteClave, carrilClave) {
+      const val = registro?.puentes?.[puenteClave]?.[carrilClave]?.minutos;
+      return (val === null || val === undefined || isNaN(val)) ? null : Number(val);
     }
 
-    function renderizarTarjetas(ultimo) {
-      const contenedor = document.getElementById("tarjetas");
-      contenedor.innerHTML = "";
-      const puentesObj = ultimo.puentes || {};
+    function haceCuanto(fechaStr) {
+      const diffMin = Math.floor((Date.now() - new Date(fechaStr).getTime()) / 60000);
+      if (isNaN(diffMin)) return "--";
+      if (diffMin < 1) return "Ahora";
+      if (diffMin < 60) return `Hace ${diffMin} min`;
+      const h = Math.floor(diffMin / 60);
+      const m = diffMin % 60;
+      return `Hace ${h}h ${m}m`;
+    }
 
-      for (const [clave, nombre] of PUENTES_NOMBRES) {
-        const datos = puentesObj[clave];
-        if (!datos) continue;
+    function renderizar() {
+      if (!historial.length) return;
+      const ultimo = historial[historial.length - 1];
+      const textoHace = haceCuanto(ultimo.fecha);
+      const minSinActualizar = Math.floor((Date.now() - new Date(ultimo.fecha).getTime()) / 60000);
 
-        const card = document.createElement("div");
-        card.className = "card";
-        card.innerHTML = `<h2>${nombre}</h2>`;
-
-        for (const [cClave, cNombre] of CARRILES) {
-          const obj = datos[cClave];
-          if (!obj) continue;
-
-          const texto = (obj.minutos === null || obj.minutos === undefined)
-            ? (obj.estado || "Cerrado")
-            : `${obj.minutos} min`;
-          const color = colorEspera(obj.minutos);
-
-          const fila = document.createElement("div");
-          fila.className = "fila";
-          fila.innerHTML = `
-            <span>${cNombre}</span>
-            <span class="badge" style="background:${color}">${texto}</span>
-          `;
-          card.appendChild(fila);
-        }
-        contenedor.appendChild(card);
+      // Aviso si CBP / datos llevan más de 30 min sin actualizar
+      const aviso = document.getElementById("aviso-cbp");
+      if (minSinActualizar > 30) {
+        aviso.style.display = "block";
+        aviso.innerHTML = `⚠️ <strong>CBP no ha actualizado su información pública</strong> desde hace ${minSinActualizar} min (${ultimo.fecha.replace("T", " ")}). Los saltos en la gráfica se muestran con línea punteada.`;
+      } else {
+        aviso.style.display = "none";
       }
+
+      // Buscar el más rápido
+      let menorMin = Infinity;
+      let masRapido = null;
+      const tiempos = {};
+      for (const p of PUENTES) {
+        const m = obtenerMinutos(ultimo, p.clave, carrilActual);
+        tiempos[p.clave] = m;
+        if (m !== null && m < menorMin) {
+          menorMin = m;
+          masRapido = p;
+        }
+      }
+
+      // Render tarjetas
+      const grid = document.getElementById("grid-puentes");
+      grid.innerHTML = "";
+      for (const p of PUENTES) {
+        const m = tiempos[p.clave];
+        const esRapido = masRapido && masRapido.clave === p.clave && m !== null;
+        const card = document.createElement("div");
+        card.className = `card-puente ${esRapido ? "rapido" : ""} ${p.clave === "zaragoza" && !esRapido ? "zaragoza" : ""}`;
+        card.innerHTML = `
+          <div class="nombre">${p.nombre}</div>
+          <div class="tiempo">${m !== null ? `${m} min` : "--"}</div>
+          <div class="hace">${m !== null ? textoHace : "Sin datos"}</div>
+          ${esRapido ? '<div class="tag">Más rápido</div>' : ""}
+        `;
+        grid.appendChild(card);
+      }
+
+      // Cuadro comparativo usando el puente seleccionado y el más rápido real
+      const selClave = document.getElementById("selector-puente").value;
+      const selPuente = PUENTES.find(p => p.clave === selClave) || PUENTES[0];
+      const mSel = tiempos[selClave];
+
+      const vals = historial.map(r => obtenerMinutos(r, selClave, carrilActual)).filter(v => v !== null);
+      const prom = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+
+      let emoji = "🟡", estadoTxt = "Regular";
+      if (mSel !== null && prom !== null) {
+        if (mSel <= prom - 15) { emoji = "🟢"; estadoTxt = "Fluido"; }
+        else if (mSel >= prom + 20) { emoji = "🔴"; estadoTxt = "Pesado"; }
+      } else if (mSel === null) {
+        emoji = "⚪"; estadoTxt = "Sin datos";
+      }
+
+      document.getElementById("estado-titulo").textContent = `${emoji} ${estadoTxt}`;
+      let desc = prom !== null ? `Promedio histórico en ${selPuente.nombre}: ~${prom} min.` : `Sin promedio suficiente para ${selPuente.nombre}.`;
+      if (masRapido && mSel !== null && masRapido.clave !== selClave) {
+        const dif = mSel - menorMin;
+        if (dif > 0) desc += ` El ${masRapido.nombre} está ${dif} min más rápido (${menorMin} min).`;
+      } else if (masRapido && masRapido.clave === selClave) {
+        desc += ` Ahorita es el cruce más rápido.`;
+      }
+      document.getElementById("estado-desc").textContent = desc;
+
+      renderizarGrafica(ultimo);
     }
 
-    function renderizarGrafica(clavePuente) {
-      // Tomamos los últimos 48 registros
-      const recientes = historialGlobal.slice(-48);
+    function renderizarGrafica(ultimo) {
+      const limiteMs = Date.now() - horasRango * 3600000;
+      const filtrados = historial.filter(r => new Date(r.fecha).getTime() >= limiteMs);
+
       const etiquetas = [];
-      const valores = [];
+      const series = { zaragoza: [], libre: [], santafe: [], stanton: [] };
 
-      for (let i = 0; i < recientes.length; i++) {
-        const reg = recientes[i];
-        const hora = (reg.fecha || "").split("T")[1] || reg.fecha;
-        const min = reg.puentes?.[clavePuente]?.standard?.minutos ?? null;
-
-        // Si hubo un salto mayor a 40 min entre registros, insertamos un hueco (null)
+      for (let i = 0; i < filtrados.length; i++) {
+        const reg = filtrados[i];
+        // Si hay un salto mayor a 40 min, insertamos null para que se dibuje línea punteada
         if (i > 0) {
-          const prevDate = new Date(recientes[i - 1].fecha);
-          const currDate = new Date(reg.fecha);
-          const diffMin = (currDate - prevDate) / 60000;
+          const diffMin = (new Date(reg.fecha) - new Date(filtrados[i - 1].fecha)) / 60000;
           if (diffMin > 40) {
             etiquetas.push("···");
-            valores.push(null);
+            for (const p of PUENTES) series[p.clave].push(null);
           }
         }
-
-        etiquetas.push(hora);
-        valores.push(min);
+        const f = (reg.fecha || "").slice(5, 16).replace("-", "/").replace("T", " ");
+        etiquetas.push(f);
+        for (const p of PUENTES) {
+          series[p.clave].push(obtenerMinutos(reg, p.clave, carrilActual));
+        }
       }
+
+      const datasets = PUENTES.map(p => ({
+        label: p.nombre,
+        data: series[p.clave],
+        borderColor: p.color,
+        backgroundColor: p.color,
+        tension: 0.25,
+        spanGaps: true,
+        pointRadius: 2,
+        borderWidth: 2,
+        segment: {
+          borderDash: ctx => (ctx.p0.skip || ctx.p1.skip) ? [6, 6] : undefined,
+        }
+      }));
 
       const ctx = document.getElementById("grafica").getContext("2d");
       if (chartInstance) chartInstance.destroy();
 
       chartInstance = new Chart(ctx, {
         type: "line",
-        data: {
-          labels: etiquetas,
-          datasets: [{
-            label: "Estándar (min)",
-            data: valores,
-            borderColor: "#1f6feb",
-            backgroundColor: "rgba(31, 111, 235, 0.15)",
-            tension: 0.3,
-            spanGaps: true,
-            pointRadius: 3,
-            segment: {
-              borderDash: c => (c.p0.skip || c.p1.skip) ? [6, 6] : undefined,
-              borderColor: c => (c.p0.skip || c.p1.skip) ? "#8b949e" : "#1f6feb"
-            }
-          }]
-        },
+        data: { labels: etiquetas, datasets },
         options: {
           responsive: true,
-          plugins: { legend: { display: false } },
+          plugins: {
+            legend: { labels: { color: "#c9d1d9", boxWidth: 12, font: { size: 12 } } }
+          },
           scales: {
-            x: { ticks: { color: "#9e9e9e", maxTicksLimit: 8 }, grid: { color: "#2d2d2d" } },
-            y: { beginAtZero: true, ticks: { color: "#9e9e9e" }, grid: { color: "#2d2d2d" } }
+            x: { ticks: { color: "#8b949e", maxTicksLimit: 8, maxRotation: 90, minRotation: 90, font: { size: 10 } }, grid: { color: "#21262d" } },
+            y: { beginAtZero: true, ticks: { color: "#8b949e" }, grid: { color: "#21262d" } }
           }
         }
       });
+
+      const uMin = obtenerMinutos(ultimo, "zaragoza", carrilActual);
+      document.getElementById("pie-grafica").textContent =
+        `Mostrando ${filtrados.length} de ${historial.length} registro(s). Último: ${(ultimo.fecha || "").replace("T", " ")} (${uMin !== null ? uMin + " min" : "sin datos"}).`;
     }
 
-    async function cargarDatos() {
-      const tvActualizado = document.getElementById("ultima-actualizacion");
-      const aviso = document.getElementById("aviso-cbp");
-      tvActualizado.textContent = "Actualizando...";
-
+    async function cargar() {
       try {
         const resp = await fetch("data.json?t=" + Date.now());
-        if (!resp.ok) throw new Error("No se pudo leer data.json");
         const data = await resp.json();
-        if (!Array.isArray(data) || data.length === 0) throw new Error("Sin registros aún");
-
-        historialGlobal = data;
-        const ultimo = data[data.length - 1];
-        const fechaLimpia = (ultimo.fecha || "").replace("T", " ");
-        tvActualizado.textContent = `Última actualización: ${fechaLimpia}`;
-
-        // Aviso si lleva más de 30 minutos sin actualizarse
-        const fechaUltimo = new Date(ultimo.fecha);
-        const minSinActualizar = Math.floor((Date.now() - fechaUltimo.getTime()) / 60000);
-        if (minSinActualizar > 30) {
-          aviso.style.display = "block";
-          aviso.innerText = `⚠️ CBP no ha actualizado su información pública desde hace ${minSinActualizar} min (${fechaLimpia}). Los saltos en la gráfica se muestran con línea punteada.`;
-        } else {
-          aviso.style.display = "none";
-        }
-
-        renderizarTarjetas(ultimo);
-        renderizarGrafica(document.getElementById("selector-puente").value);
-      } catch (err) {
-        tvActualizado.textContent = "Error al cargar datos";
-        aviso.style.display = "block";
-        aviso.innerText = `No se pudieron cargar los tiempos: ${err.message}`;
+        historial = Array.isArray(data) ? data : [];
+        document.getElementById("sub-registros").textContent = `Historial de 3 meses (${historial.length} registros)`;
+        renderizar();
+      } catch (e) {
+        document.getElementById("sub-registros").textContent = "Error al cargar data.json";
       }
     }
 
-    document.getElementById("btn-actualizar").addEventListener("click", cargarDatos);
-    document.getElementById("selector-puente").addEventListener("change", (e) => {
-      renderizarGrafica(e.target.value);
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        carrilActual = btn.dataset.carril;
+        renderizar();
+      });
     });
 
-    cargarDatos();
+    document.querySelectorAll(".btn-rango").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".btn-rango").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        horasRango = Number(btn.dataset.horas);
+        renderizar();
+      });
+    });
+
+    document.getElementById("selector-puente").addEventListener("change", renderizar);
+
+    cargar();
   </script>
 </body>
 </html>
