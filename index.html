@@ -107,12 +107,41 @@
       margin-bottom: 14px;
     }
 
-    .grafica-box {
+    .grafica-box, .picos-box {
       background: #161b22;
       border: 1px solid #30363d;
       border-radius: 12px;
       padding: 14px;
+      margin-bottom: 14px;
     }
+    .picos-box h2 {
+      font-size: 15px;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+    .pico-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 9px 12px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .pico-item:last-child { margin-bottom: 0; }
+    .pico-hora { color: #c9d1d9; font-weight: 600; }
+    .pico-min { color: #f78166; font-weight: 700; }
+    .pico-vacio {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #8b949e;
+    }
+
     .rangos {
       display: flex;
       gap: 8px;
@@ -194,6 +223,13 @@
     <div class="pie-grafica" id="pie-grafica"></div>
   </div>
 
+  <div class="picos-box">
+    <h2>Top 3 picos de la fila (últimas 24 h)</h2>
+    <div id="lista-picos">
+      <div class="pico-vacio">Esperando registros de CBP para este puente/carril...</div>
+    </div>
+  </div>
+
   <footer>
     Datos: CBP Border Wait Times · Hecho por Jrodart1 con apoyo de Gemini<br />
     <a href="privacidad.html">Política de Privacidad</a>
@@ -225,6 +261,68 @@
       const h = Math.floor(diffMin / 60);
       const m = diffMin % 60;
       return `Hace ${h}h ${m}m`;
+    }
+
+    function formatearHora(fechaStr) {
+      const d = new Date(fechaStr);
+      if (isNaN(d.getTime())) return fechaStr;
+      return d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hour12: true });
+    }
+
+    function obtenerTop3Picos(puenteClave, carrilClave) {
+      const hace24h = Date.now() - 24 * 3600000;
+      const puntos = historial
+        .map(r => ({
+          fecha: r.fecha,
+          t: new Date(r.fecha).getTime(),
+          minutos: obtenerMinutos(r, puenteClave, carrilClave)
+        }))
+        .filter(p => !isNaN(p.t) && p.t >= hace24h && p.minutos !== null && p.minutos > 0)
+        .sort((a, b) => a.t - b.t);
+
+      if (!puntos.length) return [];
+
+      // Detectar máximos locales (sube y baja en la gráfica)
+      const candidatos = [];
+      for (let i = 0; i < puntos.length; i++) {
+        const prev = i > 0 ? puntos[i - 1].minutos : -1;
+        const actual = puntos[i].minutos;
+        const next = i < puntos.length - 1 ? puntos[i + 1].minutos : -1;
+        if (actual >= prev && actual >= next) {
+          candidatos.push(puntos[i]);
+        }
+      }
+
+      // Ordenar de mayor a menor y exigir al menos 60 min de separación
+      candidatos.sort((a, b) => b.minutos - a.minutos);
+      const top3 = [];
+      const SEPARACION_MS = 60 * 60 * 1000;
+
+      for (const pico of candidatos) {
+        const muyCerca = top3.some(p => Math.abs(p.t - pico.t) < SEPARACION_MS);
+        if (!muyCerca) top3.push(pico);
+        if (top3.length === 3) break;
+      }
+
+      // Ordenar cronológicamente para mostrar los picos del día en orden
+      return top3.sort((a, b) => a.t - b.t);
+    }
+
+    function renderizarPicos(puenteClave) {
+      const cont = document.getElementById("lista-picos");
+      const picos = obtenerTop3Picos(puenteClave, carrilActual);
+
+      if (!picos.length) {
+        cont.innerHTML = `<div class="pico-vacio">Esperando registros de CBP para este puente/carril...</div>`;
+        return;
+      }
+
+      cont.innerHTML = picos.map((p, i) => `
+        <div class="pico-item">
+          <span class="pico-hora">#${i + 1} · ${formatearHora(p.fecha)}</span>
+          <span class="pico-min">${p.minutos} min</span>
+        </div>
+      `).join("");
     }
 
     function renderizar() {
@@ -298,10 +396,11 @@
       }
       document.getElementById("estado-desc").textContent = desc;
 
-      renderizarGrafica(ultimo);
+      renderizarGrafica(ultimo, selClave);
+      renderizarPicos(selClave);
     }
 
-    function renderizarGrafica(ultimo) {
+    function renderizarGrafica(ultimo, selClave) {
       const limiteMs = Date.now() - horasRango * 3600000;
       const filtrados = historial.filter(r => new Date(r.fecha).getTime() >= limiteMs);
 
@@ -357,7 +456,7 @@
         }
       });
 
-      const uMin = obtenerMinutos(ultimo, "zaragoza", carrilActual);
+      const uMin = obtenerMinutos(ultimo, selClave, carrilActual);
       document.getElementById("pie-grafica").textContent =
         `Mostrando ${filtrados.length} de ${historial.length} registro(s). Último: ${(ultimo.fecha || "").replace("T", " ")} (${uMin !== null ? uMin + " min" : "sin datos"}).`;
     }
