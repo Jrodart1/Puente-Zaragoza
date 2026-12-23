@@ -1,19 +1,26 @@
 {
   "name": "Monitor Puentes Juárez",
   "short_name": "Puentes JRZ",
-  "description": "Tiempos de espera en tiempo real e historial de los puentes Juárez - El Paso.",
-  "start_url": "./index.html",
-  "scope": "./",
+  "description": "Tiempos de espera, picos diarios y resumen semanal histórico de los puentes internacionales en Ciudad Juárez.",
+  "start_url": "/Puente-Zaragoza/",
+  "scope": "/Puente-Zaragoza/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f1115",
-  "theme_color": "#0f1115",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "lang": "es-MX",
   "icons": [
     {
-      "src":"1797968900117.png",
+      "src": "1797968900117.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "1797968900117.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
