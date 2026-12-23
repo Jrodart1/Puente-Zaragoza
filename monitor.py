@@ -1,134 +1,96 @@
 import json
 import os
-import time
-import urllib.error
 import urllib.request
-from datetime import datetime, timezone, timedelta
+import xml.etree.ElementTree as ET
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
-URL = "https://bwt.cbp.gov/api/bwtnew"
-ARCHIVO = "data.json"
-MAX_REGISTROS = 12960
+DATA_FILE = "data.json"
+CBP_URL = "https://bwt.cbp.gov/xml/bwt.xml"
 
-# Códigos de puerto CBP (Juárez - El Paso)
-PUENTES = {
-    "zaragoza": {"codigo": "240203", "nombre": "Zaragoza (Ysleta)"},
-    "libre": {"codigo": "240202", "nombre": "Libre (Córdova-Américas)"},
-    "santafe": {"codigo": "240201", "nombre": "Santa Fe (Paso del Norte)"},
-    "stanton": {"codigo": "240204", "nombre": "Stanton (Lerdo)"},
+# Puentes de Ciudad Juárez / El Paso (códigos de puerto en CBP)
+PUERTOS = {
+    "zaragoza": "240201",  # Ysleta / Zaragoza
+    "libre": "240202",     # Bridge of the Americas / Libre
+    "santafe": "240203",   # Paso del Norte / Santa Fe
+    "stanton": "240204",   # Stanton / Lerdo
 }
 
-# Hora local de Ciudad Juárez (UTC-7 en diciembre / MST)
-TZ_LOCAL = timezone(timedelta(hours=-7))
+
+def parse_carril(nodo):
+    if nodo is None:
+        return {"minutos": None, "estado": "N/A"}
+
+    estado = (nodo.findtext("operational_status") or "").strip()
+    delay_str = (nodo.findtext("delay_minutes") or "").strip()
+
+    if delay_str.isdigit():
+        return {"minutos": int(delay_str), "estado": estado or "Abierto"}
+
+    if "closed" in estado.lower() or "no delay" in estado.lower():
+        if "no delay" in estado.lower():
+            return {"minutos": 0, "estado": "Sin demora"}
+        return {"minutos": None, "estado": "Cerrado"}
+
+    return {"minutos": None, "estado": estado or "N/A"}
 
 
-def parsear_carril(bloque):
-    """Extrae minutos de espera y carriles abiertos de un bloque JSON de CBP."""
-    if not bloque or not isinstance(bloque, dict):
-        return None
-    estado_raw = str(bloque.get("operational_status", "")).strip()
-    estado = estado_raw.lower()
+def obtener_datos_cbp():
+    req = urllib.request.Request(CBP_URL, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        xml_data = resp.read()
 
-    if "closed" in estado:
-        return {"minutos": None, "carriles": 0, "estado": "Cerrado"}
+    root = ET.fromstring(xml_data)
+    tz_juarez = ZoneInfo("America/Ciudad_Juarez")
+    fecha_actual = datetime.now(tz_juarez).isoformat(timespec="minutes")
 
-    if "no delay" in estado:
-        try:
-            carriles = int(bloque.get("lanes_open"))
-        except (TypeError, ValueError):
-            carriles = 0
-        return {"minutos": 0, "carriles": carriles, "estado": estado_raw}
+    resultado = {"fecha": fecha_actual, "puentes": {}}
 
-    try:
-        minutos = int(bloque.get("delay_minutes"))
-    except (TypeError, ValueError):
-        minutos = None
+    for port in root.findall("port"):
+        port_number = (port.findtext("port_number") or "").strip()
+        for clave, codigo in PUERTOS.items():
+            if port_number == codigo:
+                passenger = port.find("passenger_vehicle_lanes")
+                pedestrian = port.find("pedestrian_lanes")
 
-    try:
-        carriles = int(bloque.get("lanes_open"))
-    except (TypeError, ValueError):
-        carriles = 0
+                resultado["puentes"][clave] = {
+                    "standard": parse_carril(
+                        passenger.find("standard_lanes") if passenger is not None else None
+                    ),
+                    "ready": parse_carril(
+                        passenger.find("ready_lanes") if passenger is not None else None
+                    ),
+                    "sentri": parse_carril(
+                        passenger.find("NEXUS_SENTRI_lanes") if passenger is not None else None
+                    ),
+                    "peatonal": parse_carril(
+                        pedestrian.find("standard_lanes") if pedestrian is not None else None
+                    ),
+                }
 
-    return {
-        "minutos": minutos,
-        "carriles": carriles,
-        "estado": estado_raw or "N/A",
-    }
-
-
-def extraer_datos_puente(port_data):
-    veh = port_data.get("passenger_vehicle_lanes", {}) or {}
-    ped = port_data.get("pedestrian_lanes", {}) or {}
-
-    return {
-        "standard": parsear_carril(veh.get("standard_lanes")),
-        "ready": parsear_carril(veh.get("ready_lanes")),
-        "sentri": parsear_carril(veh.get("NEXUS_SENTRI_lanes")),
-        "peatonal": parsear_carril(ped.get("standard_lanes")),
-    }
-
-
-def obtener_cbp(intentos=3, espera=5):
-    req = urllib.request.Request(
-        URL,
-        headers={"User-Agent": "MonitorPuentesJuarez/1.0"},
-    )
-    for i in range(intentos):
-        try:
-            with urllib.request.urlopen(req, timeout=25) as resp:
-                return json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as e:
-            print(f"Intento {i + 1}/{intentos} falló con HTTP {e.code}: {e.reason}")
-            if e.code >= 500 and i < intentos - 1:
-                time.sleep(espera)
-                continue
-            return None
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
-            print(f"Intento {i + 1}/{intentos} falló por conexión o formato: {e}")
-            if i < intentos - 1:
-                time.sleep(espera)
-                continue
-            return None
-
-
-def cargar_historial():
-    if not os.path.exists(ARCHIVO):
-        return []
-    try:
-        with open(ARCHIVO, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            return data if isinstance(data, list) else []
-    except Exception:
-        return []
+    return resultado
 
 
 def main():
-    ahora = datetime.now(TZ_LOCAL).strftime("%Y-%m-%dT%H:%M")
-    respuesta = obtener_cbp()
+    if os.path.exists(DATA_FILE):
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            try:
+                historial = json.load(f)
+            except json.JSONDecodeError:
+                historial = []
+    else:
+        historial = []
 
-    if not respuesta:
-        print(f"[{ahora}] CBP no respondió correctamente tras varios intentos. No se actualizó {ARCHIVO}.")
-        return
-
-    mapa_puertos = {str(item.get("port_number")): item for item in respuesta}
-
-    registro = {"fecha": ahora, "puentes": {}}
-    for clave, info in PUENTES.items():
-        port_data = mapa_puertos.get(info["codigo"])
-        if port_data:
-            registro["puentes"][clave] = extraer_datos_puente(port_data)
-
-    if not registro["puentes"]:
-        print(f"[{ahora}] La respuesta de CBP no incluyó datos para los puentes configurados. No se actualizó {ARCHIVO}.")
-        return
-
-    historial = cargar_historial()
-    historial.append(registro)
-    historial = historial[-MAX_REGISTROS:]
-
-    with open(ARCHIVO, "w", encoding="utf-8") as f:
-        json.dump(historial, f, ensure_ascii=False, separators=(",", ":"))
-
-    print(f"Guardado {ahora}. Total registros: {len(historial)}")
+    nuevo_registro = obtener_datos_cbp()
+    if nuevo_registro["puentes"]:
+        historial.append(nuevo_registro)
+        # Mantener los últimos 500 registros para que el archivo no crezca demasiado
+        historial = historial[-500:]
+        with open(DATA_FILE, "w", encoding="utf-8") as f:
+            json.dump(historial, f, ensure_ascii=False, indent=2)
+        print(f"Registro guardado: {nuevo_registro['fecha']}")
+    else:
+        print("No se encontraron datos de los puentes de Juárez.")
 
 
 if __name__ == "__main__":
