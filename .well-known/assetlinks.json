@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.jrodart1.twa",
+        "sha256_cert_fingerprints": ["2D:26:EA:CE:05:47:22:FE:1A:45:9B:36:08:70:3D:E8:9D:33:B8:18:11:8F:DE:E0:64:14:A4:7D:57:C9:9F:3C"]
+      }
+    }]
