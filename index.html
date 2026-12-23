@@ -3,918 +3,292 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Monitor Puentes Juárez</title>
-  <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#0f1115" />
+  <title>Puentes Juárez – El Paso</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0;
-      padding: 16px;
-      background-color: #0f1115;
-      color: #f3f4f6;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #121212;
+      color: #e6edf3;
+      padding: 16px;
+      max-width: 760px;
+      margin: 0 auto;
     }
-    .container { max-width: 1000px; margin: 0 auto; }
     header {
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
-      margin-bottom: 12px;
+      margin-bottom: 6px;
     }
-    h1 { font-size: 1.4rem; margin: 0; }
-    .subtitle { font-size: 0.78rem; color: #9ca3af; }
-    .disclaimer-top {
-      width: 100%;
-      font-size: 0.7rem;
-      color: #9ca3af;
-      background: #161920;
-      border: 1px solid #262a31;
+    h1 { font-size: 22px; color: #fff; }
+    #btn-actualizar {
+      background: #1f6feb;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
       border-radius: 8px;
-      padding: 6px 10px;
-      line-height: 1.35;
-      margin-top: 4px;
-    }
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-    .tab-btn {
-      padding: 9px 6px;
-      border-radius: 8px;
-      border: 1px solid #2b2f36;
-      background: #1a1d24;
-      color: #9ca3af;
-      font-size: 0.8rem;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
     }
-    .tab-btn.active {
-      background: #2563eb;
-      border-color: #3b82f6;
-      color: #ffffff;
-    }
-    .comparativa-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 5px;
-      margin-bottom: 12px;
-    }
-    .comp-card {
-      background: #1a1d24;
-      border: 1px solid #2b2f36;
-      border-radius: 10px;
-      padding: 8px 4px;
-      text-align: center;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-    }
-    .comp-card.selected {
-      border-color: #3b82f6;
-      background: #1f2633;
-    }
-    .comp-card.fastest {
-      border-color: #22c55e;
-    }
-    .comp-name { font-size: 0.68rem; color: #9ca3af; font-weight: 600; }
-    .comp-time { font-size: 0.92rem; font-weight: 700; margin: 3px 0 2px; color: #f9fafb; }
-    .comp-age { font-size: 0.58rem; color: #6b7280; margin-bottom: 2px; }
-    .comp-age.stale { color: #eab308; }
-    .comp-badge {
-      font-size: 0.58rem;
-      font-weight: 600;
-      color: #22c55e;
-      min-height: 12px;
-    }
-    .decision-card {
-      border-radius: 10px;
-      padding: 12px 14px;
-      margin-bottom: 12px;
-      border: 1px solid #2b2f36;
-      background: #1a1d24;
-    }
-    .decision-card.verde { border-color: #22c55e; background: rgba(34, 197, 94, 0.1); }
-    .decision-card.amarillo { border-color: #eab308; background: rgba(234, 179, 8, 0.1); }
-    .decision-card.rojo { border-color: #ef4444; background: rgba(239, 68, 68, 0.1); }
-    .decision-title { font-size: 0.98rem; font-weight: 700; margin-bottom: 4px; }
-    .decision-detail { font-size: 0.82rem; color: #d1d5db; line-height: 1.35; }
-    .decision-extra { font-size: 0.76rem; color: #9ca3af; margin-top: 5px; line-height: 1.35; }
-    select {
-      width: 100%;
-      padding: 11px 14px;
-      border-radius: 10px;
-      border: 1px solid #2b2f36;
-      background: #1a1d24;
-      color: #f9fafb;
-      font-size: 0.95rem;
-      font-weight: 600;
-      margin-bottom: 12px;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-      gap: 10px;
+    #ultima-actualizacion {
+      font-size: 13px;
+      color: #9e9e9e;
       margin-bottom: 14px;
     }
-    .stat-card {
-      background: #1a1d24;
-      border: 1px solid #2b2f36;
+    #aviso-cbp {
+      display: none;
+      background: #3d2e00;
+      color: #f2cc60;
+      border: 1px solid #9e6a03;
+      padding: 12px;
       border-radius: 10px;
-      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      line-height: 1.4;
     }
-    .stat-label { color: #9ca3af; font-size: 0.76rem; margin-bottom: 5px; }
-    .stat-value { font-size: 1.2rem; font-weight: 700; color: #f9fafb; }
-    .stat-sub { font-size: 0.73rem; color: #6b7280; margin-top: 4px; }
-    .stat-sub.stale { color: #eab308; }
     .card {
-      background: #1a1d24;
-      border: 1px solid #2b2f36;
-      border-radius: 10px;
-      padding: 14px;
-      margin-bottom: 14px;
+      background: #1e1e1e;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
     }
-    .card h2 { font-size: 0.98rem; margin: 0 0 10px 0; color: #e5e7eb; }
-    .chart-controls {
+    .card h2 {
+      font-size: 17px;
+      margin-bottom: 10px;
+      color: #fff;
+    }
+    .fila {
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      padding: 5px 0;
+      font-size: 15px;
+      color: #cccccc;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      min-width: 78px;
+      text-align: center;
+    }
+    .grafica-box {
+      background: #1e1e1e;
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    .grafica-box h3 {
+      font-size: 16px;
       margin-bottom: 10px;
     }
-    .range-group { display: flex; flex-wrap: wrap; gap: 5px; }
-    .ctrl-btn {
-      padding: 6px 10px;
-      border-radius: 7px;
-      border: 1px solid #2b2f36;
-      background: #13161c;
-      color: #9ca3af;
-      font-size: 0.75rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .ctrl-btn.active {
-      background: #2563eb;
-      border-color: #3b82f6;
-      color: #ffffff;
-    }
-    .mensaje { color: #9ca3af; font-size: 0.8rem; margin-top: 10px; }
-    .picos-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-    .picos-list li {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #13161c;
-      border: 1px solid #262a31;
+    select {
+      background: #2d2d2d;
+      color: #fff;
+      border: 1px solid #444;
       border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 0.88rem;
+      padding: 6px 10px;
+      margin-bottom: 12px;
+      font-size: 14px;
     }
-    .pico-badge { color: #fbbf24; font-weight: 700; }
-    .heatmap-wrap { overflow-x: auto; }
-    .heatmap-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.74rem;
-      text-align: center;
-    }
-    .heatmap-table th, .heatmap-table td {
-      padding: 6px 4px;
-      border: 1px solid #262a31;
-    }
-    .heatmap-table th {
-      color: #9ca3af;
-      background: #13161c;
-      font-weight: 600;
-    }
-    .hm-day {
-      text-align: left;
-      padding-left: 8px !important;
-      color: #e5e7eb;
-      font-weight: 600;
-      background: #13161c;
-      white-space: nowrap;
-    }
-    .hm-empty { color: #4b5563; background: #14171d; }
-    .hm-low { color: #86efac; background: rgba(34, 197, 94, 0.18); font-weight: 600; }
-    .hm-mid { color: #fde047; background: rgba(234, 179, 8, 0.18); font-weight: 600; }
-    .hm-high { color: #fca5a5; background: rgba(239, 68, 68, 0.22); font-weight: 600; }
     footer {
       text-align: center;
-      font-size: 0.72rem;
-      color: #6b7280;
-      margin: 18px 0 6px;
-      line-height: 1.45;
+      font-size: 12px;
+      color: #888;
+      margin-top: 22px;
+      line-height: 1.6;
     }
+    footer a { color: #58a6ff; text-decoration: none; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>Monitor Puentes Juárez</h1>
-        <div class="subtitle">Historial de 3 meses (hasta 12,960 registros)</div>
-      </div>
-      <div class="disclaimer-top">
-        Datos tomados de <strong>CBP Border Wait Times (bwt.cbp.gov)</strong>. Esta página <strong>no es un sitio oficial de CBP</strong> ni está afiliada o respaldada por U.S. Customs and Border Protection.
-      </div>
-    </header>
+  <header>
+    <h1>Puentes Juárez – El Paso</h1>
+    <button id="btn-actualizar">Actualizar</button>
+  </header>
 
-    <div class="tabs">
-      <button class="tab-btn active" data-lane="ready">Ready Lane</button>
-      <button class="tab-btn" data-lane="sentri">SENTRI</button>
-      <button class="tab-btn" data-lane="standard">Normal</button>
-      <button class="tab-btn" data-lane="peatonal">A pie</button>
-    </div>
+  <div id="ultima-actualizacion">Cargando tiempos de CBP...</div>
+  <div id="aviso-cbp"></div>
+  <div id="tarjetas"></div>
 
-    <div id="comparativaGrid" class="comparativa-grid"></div>
-
-    <div id="decisionCard" class="decision-card">
-      <div id="decisionTitle" class="decision-title">Calculando recomendación...</div>
-      <div id="decisionDetail" class="decision-detail">Analizando el historial de este puente y línea.</div>
-      <div id="decisionExtra" class="decision-extra"></div>
-    </div>
-
-    <select id="puenteSelect">
-      <option value="zaragoza">Puente Zaragoza (Ysleta)</option>
-      <option value="libre">Puente Libre (Córdova-Américas)</option>
-      <option value="santafe">Puente Santa Fe (Paso del Norte)</option>
-      <option value="stanton">Puente Stanton (Lerdo)</option>
+  <div class="grafica-box">
+    <h3>Historial reciente (Estándar)</h3>
+    <select id="selector-puente">
+      <option value="zaragoza">Zaragoza (Ysleta)</option>
+      <option value="libre">Libre (Córdova)</option>
+      <option value="santafe">Santa Fe (Paso del Norte)</option>
+      <option value="stanton">Stanton (Lerdo)</option>
     </select>
-
-    <div class="card">
-      <div class="chart-controls">
-        <div class="range-group">
-          <button class="ctrl-btn range-btn active" data-range="24h">24 h</button>
-          <button class="ctrl-btn range-btn" data-range="7d">Última semana</button>
-          <button class="ctrl-btn range-btn" data-range="60d">2 meses</button>
-          <button class="ctrl-btn range-btn" data-range="90d">3 meses</button>
-        </div>
-        <button id="compararGraficaBtn" class="ctrl-btn active">Viendo los 4</button>
-      </div>
-      <canvas id="grafica"></canvas>
-      <div id="estado" class="mensaje">Cargando datos...</div>
-    </div>
-
-    <div class="grid">
-      <div class="stat-card">
-        <div class="stat-label">Espera actual</div>
-        <div id="esperaActual" class="stat-value">--</div>
-        <div id="carrilesInfo" class="stat-sub">Carriles: --</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Cruzas aprox. a las</div>
-        <div id="horaCruce" class="stat-value">--</div>
-        <div id="actualizadoInfo" class="stat-sub">Actualizado: --</div>
-      </div>
-      <div class="stat-card">
-        <div id="carrosLabel" class="stat-label">Carros aprox.</div>
-        <div id="carrosAprox" class="stat-value">--</div>
-        <div id="carrosSub" class="stat-sub">Estimación por carril</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Velocidad de fila</div>
-        <div id="velocidadFila" class="stat-value">--</div>
-        <div id="velocidadSub" class="stat-sub">Tendencia reciente</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Mejor día</div>
-        <div id="mejorDia" class="stat-value">--</div>
-        <div id="mejorDiaSub" class="stat-sub">Promedio más bajo</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Mejor hora</div>
-        <div id="mejorHora" class="stat-value">--</div>
-        <div id="mejorHoraSub" class="stat-sub">Promedio más bajo</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Top 3 picos de la fila</h2>
-      <ul id="topPicosList" class="picos-list">
-        <li>Esperando más registros...</li>
-      </ul>
-    </div>
-
-    <div class="card">
-      <h2>Mejor hora por día (prom. min)</h2>
-      <div class="heatmap-wrap">
-        <table id="heatmapTable" class="heatmap-table"></table>
-      </div>
-    </div>
-
-    <footer>
-      Fuente de datos: datos tomados de CBP Border Wait Times (bwt.cbp.gov).<br />
-      Esta página es un proyecto independiente y no es un sitio oficial de U.S. Customs and Border Protection (CBP).
-    </footer>
+    <canvas id="grafica"></canvas>
   </div>
 
-  <script>
-    const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-    const DIAS_CORTO = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-    const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
-    const BLOQUES_HORA = [
-      { label: '00–05', hrs: [0, 1, 2, 3, 4, 5] },
-      { label: '06–09', hrs: [6, 7, 8, 9] },
-      { label: '10–13', hrs: [10, 11, 12, 13] },
-      { label: '14–17', hrs: [14, 15, 16, 17] },
-      { label: '18–21', hrs: [18, 19, 20, 21] },
-      { label: '22–23', hrs: [22, 23] }
-    ];
-    const CLAVES_PUENTES = ['zaragoza', 'libre', 'santafe', 'stanton'];
-    const NOMBRES_PUENTES = {
-      zaragoza: 'Zaragoza',
-      libre: 'Libre',
-      santafe: 'Santa Fe',
-      stanton: 'Stanton'
-    };
-    const COLORES_PUENTES = {
-      zaragoza: '#3b82f6',
-      libre: '#22c55e',
-      santafe: '#f97316',
-      stanton: '#a855f7'
-    };
+  <footer>
+    Datos: CBP Border Wait Times · Hecho por Jrodart1 con apoyo de Gemini<br />
+    <a href="privacidad.html">Política de Privacidad</a>
+  </footer>
 
+  <script>
     let historialGlobal = [];
     let chartInstance = null;
-    let laneActual = 'ready';
-    let puenteActual = 'zaragoza';
-    let rangoActual = '24h';
-    let compararTodos = true;
 
-    function puenteTieneCarril(puente, lane) {
-      if ((puente === 'libre' || puente === 'santafe') && lane === 'sentri') return false;
-      return true;
+    const PUENTES_NOMBRES = [
+      ["zaragoza", "Zaragoza (Ysleta)"],
+      ["libre", "Libre (Córdova)"],
+      ["santafe", "Santa Fe (Paso del Norte)"],
+      ["stanton", "Stanton (Lerdo)"],
+    ];
+
+    const CARRILES = [
+      ["standard", "Estándar"],
+      ["ready", "Ready Lane"],
+      ["sentri", "SENTRI"],
+      ["peatonal", "Peatonal"],
+    ];
+
+    function colorEspera(min) {
+      if (min === null || min === undefined) return "#757575"; // Gris
+      if (min <= 30) return "#2ea043"; // Verde
+      if (min <= 60) return "#d29922"; // Amarillo
+      return "#f85149";                // Rojo
     }
 
-    function formatearFecha(fechaStr) {
-      const f = new Date(fechaStr);
-      return f.toLocaleString('es-MX', {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false
-      });
-    }
+    function renderizarTarjetas(ultimo) {
+      const contenedor = document.getElementById("tarjetas");
+      contenedor.innerHTML = "";
+      const puentesObj = ultimo.puentes || {};
 
-    function formatearFechaCorta(fechaStr) {
-      const f = new Date(fechaStr);
-      const mm = String(f.getMonth() + 1).padStart(2, '0');
-      const dd = String(f.getDate()).padStart(2, '0');
-      const hh = String(f.getHours()).padStart(2, '0');
-      const min = String(f.getMinutes()).padStart(2, '0');
-      return `${mm}/${dd} ${hh}:${min}`;
-    }
+      for (const [clave, nombre] of PUENTES_NOMBRES) {
+        const datos = puentesObj[clave];
+        if (!datos) continue;
 
-    function calcularAntiguedad(fechaStr) {
-      const ahora = Date.now();
-      const ts = new Date(fechaStr).getTime();
-      const diffMin = Math.max(0, Math.round((ahora - ts) / 60000));
-      const esViejo = diffMin >= 60;
-      let texto = '';
-      if (diffMin < 1) {
-        texto = 'Ahora mismo';
-      } else if (diffMin < 60) {
-        texto = `Hace ${diffMin} min`;
-      } else {
-        const hrs = Math.floor(diffMin / 60);
-        const mins = diffMin % 60;
-        texto = mins > 0 ? `Hace ${hrs} h ${mins} m` : `Hace ${hrs} h`;
-      }
-      return { texto, diffMin, esViejo };
-    }
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `<h2>${nombre}</h2>`;
 
-    function formatearHoraEstimada(minutosEspera) {
-      const llegada = new Date(Date.now() + minutosEspera * 60000);
-      return llegada.toLocaleTimeString('es-MX', {
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true
-      });
-    }
+        for (const [cClave, cNombre] of CARRILES) {
+          const obj = datos[cClave];
+          if (!obj) continue;
 
-    function obtenerSerie(puente, lane) {
-      if (!puenteTieneCarril(puente, lane)) return [];
-      const serie = [];
-      for (const r of historialGlobal) {
-        if (!r || !r.fecha) continue;
-        if (typeof r.minutos === 'number' && r.minutos >= 0 && puente === 'zaragoza' && lane === 'standard') {
-          serie.push({ fecha: r.fecha, minutos: r.minutos, carriles: r.carriles ?? 0 });
-          continue;
+          const texto = (obj.minutos === null || obj.minutos === undefined)
+            ? (obj.estado || "Cerrado")
+            : `${obj.minutos} min`;
+          const color = colorEspera(obj.minutos);
+
+          const fila = document.createElement("div");
+          fila.className = "fila";
+          fila.innerHTML = `
+            <span>${cNombre}</span>
+            <span class="badge" style="background:${color}">${texto}</span>
+          `;
+          card.appendChild(fila);
         }
-        const info = r.puentes?.[puente]?.[lane];
-        if (info && typeof info.minutos === 'number' && info.minutos >= 0) {
-          serie.push({ fecha: r.fecha, minutos: info.minutos, carriles: info.carriles ?? 0 });
-        }
+        contenedor.appendChild(card);
       }
-      return serie.slice(-12960);
     }
 
-    function filtrarPorRango(serie) {
-      if (!serie.length) return serie;
-      const msPorDia = 24 * 60 * 60 * 1000;
-      const diasMap = { '24h': 1, '7d': 7, '60d': 60, '90d': 90 };
-      const dias = diasMap[rangoActual] || 90;
-      const ultimoTs = new Date(serie[serie.length - 1].fecha).getTime();
-      const limite = ultimoTs - dias * msPorDia;
-      return serie.filter(d => new Date(d.fecha).getTime() >= limite);
-    }
+    function renderizarGrafica(clavePuente) {
+      // Tomamos los últimos 48 registros
+      const recientes = historialGlobal.slice(-48);
+      const etiquetas = [];
+      const valores = [];
 
-    function renderizarComparativa() {
-      const grid = document.getElementById('comparativaGrid');
-      const ultimos = {};
-      let minMin = Infinity;
-      let masRapido = null;
+      for (let i = 0; i < recientes.length; i++) {
+        const reg = recientes[i];
+        const hora = (reg.fecha || "").split("T")[1] || reg.fecha;
+        const min = reg.puentes?.[clavePuente]?.standard?.minutos ?? null;
 
-      for (const c of CLAVES_PUENTES) {
-        if (!puenteTieneCarril(c, laneActual)) {
-          ultimos[c] = null;
-          continue;
-        }
-        const s = obtenerSerie(c, laneActual);
-        const u = s.length ? s[s.length - 1] : null;
-        ultimos[c] = u;
-        if (u && u.minutos < minMin) {
-          minMin = u.minutos;
-          masRapido = c;
-        }
-      }
-
-      grid.innerHTML = CLAVES_PUENTES.map(c => {
-        const disponible = puenteTieneCarril(c, laneActual);
-        const u = ultimos[c];
-        const esRapido = disponible && masRapido === c && u !== null;
-        const esSel = puenteActual === c;
-        const ant = u ? calcularAntiguedad(u.fecha) : null;
-        return `
-          <div class="comp-card ${esSel ? 'selected' : ''} ${esRapido ? 'fastest' : ''}" data-puente="${c}">
-            <div class="comp-name">${NOMBRES_PUENTES[c]}</div>
-            <div class="comp-time">${!disponible ? 'N/A' : (u ? u.minutos + ' min' : '--')}</div>
-            <div class="comp-age ${ant && ant.esViejo ? 'stale' : ''}">${!disponible ? 'Sin SENTRI' : (ant ? ant.texto : 'Sin datos')}</div>
-            <div class="comp-badge">${esRapido ? 'Más rápido' : ''}</div>
-          </div>
-        `;
-      }).join('');
-
-      grid.querySelectorAll('.comp-card').forEach(card => {
-        card.addEventListener('click', () => {
-          puenteActual = card.dataset.puente;
-          document.getElementById('puenteSelect').value = puenteActual;
-          renderizar();
-        });
-      });
-
-      return ultimos;
-    }
-
-    function actualizarSemaforo(datos, ultimos) {
-      const card = document.getElementById('decisionCard');
-      const title = document.getElementById('decisionTitle');
-      const detail = document.getElementById('decisionDetail');
-      const extra = document.getElementById('decisionExtra');
-
-      card.className = 'decision-card';
-
-      if (!puenteTieneCarril(puenteActual, laneActual)) {
-        title.textContent = 'No disponible';
-        detail.textContent = `El puente ${NOMBRES_PUENTES[puenteActual]} no cuenta con carril SENTRI vehicular.`;
-        extra.textContent = 'Para cruzar por SENTRI, selecciona Zaragoza o Stanton.';
-        return;
-      }
-
-      if (!datos.length) {
-        title.textContent = 'Sin datos suficientes';
-        detail.textContent = 'Aún no hay lecturas guardadas para este puente y carril.';
-        extra.textContent = '';
-        return;
-      }
-
-      const ultimo = datos[datos.length - 1];
-      const ant = calcularAntiguedad(ultimo.fecha);
-      const fUlt = new Date(ultimo.fecha);
-      const diaUlt = fUlt.getDay();
-      const horaUlt = fUlt.getHours();
-
-      const mismosDiaHora = datos.filter(d => {
-        const f = new Date(d.fecha);
-        return f.getDay() === diaUlt && Math.abs(f.getHours() - horaUlt) <= 1;
-      });
-      const mismaHora = datos.filter(d => new Date(d.fecha).getHours() === horaUlt);
-
-      const base = mismosDiaHora.length >= 3 ? mismosDiaHora : (mismaHora.length >= 2 ? mismaHora : datos);
-      const promBase = Math.round(base.reduce((a, b) => a + b.minutos, 0) / base.length);
-      const diff = ultimo.minutos - promBase;
-
-      if (diff <= -8) {
-        card.classList.add('verde');
-        title.textContent = '🟢 Cruza ahora';
-        detail.textContent = `Está ${Math.abs(diff)} min más rápido de lo habitual (prom: ${promBase} min).`;
-      } else if (diff >= 10) {
-        card.classList.add('rojo');
-        title.textContent = '🔴 Mejor espera';
-        detail.textContent = `Está ${diff} min arriba de lo normal (prom: ${promBase} min).`;
-      } else {
-        card.classList.add('amarillo');
-        title.textContent = '🟡 Regular';
-        detail.textContent = `Muy cerca de lo normal para esta hora (prom: ${promBase} min).`;
-      }
-
-      const partesExtra = [];
-      if (ant.esViejo) {
-        partesExtra.push(`Ojo: el último dato de CBP es de ${ant.texto.toLowerCase()}.`);
-      }
-
-      const hSig1 = (horaUlt + 1) % 24;
-      const hSig2 = (horaUlt + 2) % 24;
-      const proximas = datos.filter(d => {
-        const h = new Date(d.fecha).getHours();
-        return h === hSig1 || h === hSig2;
-      });
-
-      if (proximas.length >= 2) {
-        const promProx = Math.round(proximas.reduce((a, b) => a + b.minutos, 0) / proximas.length);
-        partesExtra.push(`En 1–2 h normalmente promedia ~${promProx} min.`);
-      }
-
-      const uLibre = ultimos.libre;
-      if (puenteActual !== 'libre' && uLibre && puenteTieneCarril('libre', laneActual)) {
-        const ahorro = uLibre.minutos - ultimo.minutos;
-        if (ahorro > 0) {
-          partesExtra.push(`Te ahorras ${ahorro} min vs el Libre (${uLibre.minutos} min).`);
-        } else if (ahorro < 0) {
-          partesExtra.push(`El Libre está ${Math.abs(ahorro)} min más rápido (${uLibre.minutos} min).`);
-        } else {
-          partesExtra.push(`Mismo tiempo que el Libre (${uLibre.minutos} min).`);
-        }
-      }
-
-      extra.textContent = partesExtra.join(' ');
-    }
-
-    function renderizarHeatmap(datos) {
-      const table = document.getElementById('heatmapTable');
-      let html = '<thead><tr><th>Día</th>';
-      BLOQUES_HORA.forEach(b => { html += `<th>${b.label}</th>`; });
-      html += '</tr></thead><tbody>';
-
-      ORDEN_DIAS.forEach((diaNum, idx) => {
-        html += `<tr><td class="hm-day">${DIAS_CORTO[idx]}</td>`;
-        BLOQUES_HORA.forEach(b => {
-          const vals = datos.filter(d => {
-            const f = new Date(d.fecha);
-            return f.getDay() === diaNum && b.hrs.includes(f.getHours());
-          }).map(d => d.minutos);
-
-          if (!vals.length) {
-            html += '<td class="hm-empty">—</td>';
-          } else {
-            const prom = Math.round(vals.reduce((a, c) => a + c, 0) / vals.length);
-            let cls = 'hm-low';
-            if (prom >= 60) cls = 'hm-high';
-            else if (prom >= 30) cls = 'hm-mid';
-            html += `<td class="${cls}">${prom}m</td>`;
+        // Si hubo un salto mayor a 40 min entre registros, insertamos un hueco (null)
+        if (i > 0) {
+          const prevDate = new Date(recientes[i - 1].fecha);
+          const currDate = new Date(reg.fecha);
+          const diffMin = (currDate - prevDate) / 60000;
+          if (diffMin > 40) {
+            etiquetas.push("···");
+            valores.push(null);
           }
-        });
-        html += '</tr>';
-      });
+        }
 
-      html += '</tbody>';
-      table.innerHTML = html;
-    }
+        etiquetas.push(hora);
+        valores.push(min);
+      }
 
-    function renderizarGrafica(datosFiltrados) {
+      const ctx = document.getElementById("grafica").getContext("2d");
       if (chartInstance) chartInstance.destroy();
 
-      if (compararTodos) {
-        const series = {};
-        const mapas = {};
-        let todasFechas = [];
-        let valoresMax = [];
-
-        CLAVES_PUENTES.forEach(c => {
-          const s = puenteTieneCarril(c, laneActual) ? filtrarPorRango(obtenerSerie(c, laneActual)) : [];
-          series[c] = s;
-          mapas[c] = new Map(s.map(d => [d.fecha, d.minutos]));
-          todasFechas = todasFechas.concat(s.map(d => d.fecha));
-          valoresMax = valoresMax.concat(s.map(d => d.minutos));
-        });
-
-        todasFechas = [...new Set(todasFechas)].sort();
-        const labels = todasFechas.map(f => formatearFechaCorta(f));
-        const maxVal = Math.max(...valoresMax, 10);
-
-        const datasets = CLAVES_PUENTES
-          .filter(c => puenteTieneCarril(c, laneActual))
-          .map(c => ({
-            label: NOMBRES_PUENTES[c],
-            data: todasFechas.map(f => mapas[c].has(f) ? mapas[c].get(f) : null),
-            borderColor: COLORES_PUENTES[c],
-            borderWidth: 2,
-            spanGaps: true,
-            tension: 0.2,
-            pointRadius: 0
-          }));
-
-        chartInstance = new Chart(document.getElementById('grafica'), {
-          type: 'line',
-          data: { labels, datasets },
-          options: {
-            responsive: true,
-            interaction: { mode: 'index', intersect: false },
-            scales: {
-              x: {
-                ticks: {
-                  autoSkip: true,
-                  autoSkipPadding: 6,
-                  maxTicksLimit: 12,
-                  minRotation: 90,
-                  maxRotation: 90,
-                  color: '#9ca3af',
-                  font: { size: 9 }
-                },
-                grid: { color: 'rgba(255,255,255,0.05)' }
-              },
-              y: {
-                beginAtZero: true,
-                suggestedMax: maxVal + 10,
-                ticks: { color: '#9ca3af' },
-                grid: { color: 'rgba(255,255,255,0.08)' }
-              }
-            },
-            plugins: {
-              legend: {
-                labels: {
-                  color: '#e5e7eb',
-                  boxWidth: 10,
-                  boxHeight: 10,
-                  padding: 8,
-                  font: { size: 10 }
-                }
-              }
-            }
-          }
-        });
-        return;
-      }
-
-      const labelsCortos = datosFiltrados.map(d => formatearFechaCorta(d.fecha));
-      const labelsCompletos = datosFiltrados.map(d => formatearFecha(d.fecha));
-      const valores = datosFiltrados.map(d => d.minutos);
-
-      const picosLocales = [];
-      for (let i = 1; i < valores.length - 1; i++) {
-        if (valores[i] > valores[i - 1] && valores[i] >= valores[i + 1] && valores[i] > 0) {
-          picosLocales.push({ index: i, valor: valores[i], label: labelsCompletos[i] });
-        }
-      }
-      const basePicos = picosLocales.length
-        ? picosLocales
-        : datosFiltrados.map((d, i) => ({ index: i, valor: d.minutos, label: labelsCompletos[i] }));
-
-      const top3 = [...basePicos].sort((a, b) => b.valor - a.valor).slice(0, 3);
-      const topIndices = new Set(top3.map(p => p.index));
-
-      document.getElementById('topPicosList').innerHTML = top3.map((p, idx) => `
-        <li>
-          <span>#${idx + 1} — ${p.label}</span>
-          <span class="pico-badge">${p.valor} min</span>
-        </li>
-      `).join('');
-
-      const maxVal = Math.max(...valores, 10);
-
-      chartInstance = new Chart(document.getElementById('grafica'), {
-        type: 'line',
+      chartInstance = new Chart(ctx, {
+        type: "line",
         data: {
-          labels: labelsCortos,
+          labels: etiquetas,
           datasets: [{
-            label: `${NOMBRES_PUENTES[puenteActual]} (min)`,
+            label: "Estándar (min)",
             data: valores,
-            borderColor: COLORES_PUENTES[puenteActual] || '#3b82f6',
-            backgroundColor: 'rgba(59, 130, 246, 0.15)',
-            borderWidth: 2,
-            fill: true,
-            tension: 0.2,
-            pointRadius: valores.map((_, i) => topIndices.has(i) ? 4 : 0),
-            pointBackgroundColor: '#fbbf24'
+            borderColor: "#1f6feb",
+            backgroundColor: "rgba(31, 111, 235, 0.15)",
+            tension: 0.3,
+            spanGaps: true,
+            pointRadius: 3,
+            segment: {
+              borderDash: c => (c.p0.skip || c.p1.skip) ? [6, 6] : undefined,
+              borderColor: c => (c.p0.skip || c.p1.skip) ? "#8b949e" : "#1f6feb"
+            }
           }]
         },
         options: {
           responsive: true,
-          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { display: false } },
           scales: {
-            x: {
-              ticks: {
-                autoSkip: true,
-                autoSkipPadding: 6,
-                maxTicksLimit: 12,
-                minRotation: 90,
-                maxRotation: 90,
-                color: '#9ca3af',
-                font: { size: 9 }
-              },
-              grid: { color: 'rgba(255,255,255,0.05)' }
-            },
-            y: {
-              beginAtZero: true,
-              suggestedMax: maxVal + 10,
-              ticks: { color: '#9ca3af' },
-              grid: { color: 'rgba(255,255,255,0.08)' }
-            }
-          },
-          plugins: {
-            legend: {
-              labels: {
-                color: '#e5e7eb',
-                boxWidth: 10,
-                boxHeight: 10,
-                padding: 8,
-                font: { size: 10 }
-              }
-            }
+            x: { ticks: { color: "#9e9e9e", maxTicksLimit: 8 }, grid: { color: "#2d2d2d" } },
+            y: { beginAtZero: true, ticks: { color: "#9e9e9e" }, grid: { color: "#2d2d2d" } }
           }
         }
       });
     }
 
-    function renderizar() {
-      const estado = document.getElementById('estado');
-      const ultimos = renderizarComparativa();
-      const datos = obtenerSerie(puenteActual, laneActual);
+    async function cargarDatos() {
+      const tvActualizado = document.getElementById("ultima-actualizacion");
+      const aviso = document.getElementById("aviso-cbp");
+      tvActualizado.textContent = "Actualizando...";
 
-      actualizarSemaforo(datos, ultimos);
-      renderizarHeatmap(datos);
-
-      const actEl = document.getElementById('actualizadoInfo');
-
-      if (!datos.length) {
-        const tieneCarril = puenteTieneCarril(puenteActual, laneActual);
-        document.getElementById('esperaActual').textContent = !tieneCarril ? 'N/A' : '--';
-        document.getElementById('carrilesInfo').textContent = !tieneCarril ? 'Sin carril SENTRI' : 'Sin datos aún para esta línea';
-        document.getElementById('horaCruce').textContent = '--';
-        actEl.textContent = 'Actualizado: --';
-        actEl.className = 'stat-sub';
-        document.getElementById('carrosAprox').textContent = '--';
-        document.getElementById('velocidadFila').textContent = '--';
-        document.getElementById('velocidadSub').textContent = 'Tendencia reciente';
-        document.getElementById('mejorDia').textContent = '--';
-        document.getElementById('mejorDiaSub').textContent = 'Promedio más bajo';
-        document.getElementById('mejorHora').textContent = '--';
-        document.getElementById('mejorHoraSub').textContent = 'Promedio más bajo';
-        document.getElementById('topPicosList').innerHTML = !tieneCarril
-          ? `<li>El puente ${NOMBRES_PUENTES[puenteActual]} no tiene carril SENTRI.</li>`
-          : '<li>Esperando registros de CBP para este puente/carril...</li>';
-        estado.textContent = !tieneCarril
-          ? 'Mostrando comparativa disponible (este puente no tiene SENTRI).'
-          : 'Aún no hay lecturas guardadas para esta combinación.';
-        if (compararTodos) {
-          renderizarGrafica([]);
-        } else if (chartInstance) {
-          chartInstance.destroy();
-          chartInstance = null;
-        }
-        return;
-      }
-
-      const ultimo = datos[datos.length - 1];
-      const carriles = ultimo.carriles > 0 ? ultimo.carriles : 1;
-      const ant = calcularAntiguedad(ultimo.fecha);
-
-      document.getElementById('esperaActual').textContent = `${ultimo.minutos} min`;
-      document.getElementById('carrilesInfo').textContent = `Carriles abiertos: ${ultimo.carriles}`;
-      document.getElementById('horaCruce').textContent = formatearHoraEstimada(ultimo.minutos);
-      actEl.textContent = ant.texto;
-      actEl.className = ant.esViejo ? 'stat-sub stale' : 'stat-sub';
-
-      const carrosLabel = document.getElementById('carrosLabel');
-      const carrosSub = document.getElementById('carrosSub');
-      if (laneActual === 'peatonal') {
-        carrosLabel.textContent = 'Personas aprox.';
-        carrosSub.textContent = 'Estimación en fila a pie';
-        document.getElementById('carrosAprox').textContent = `~${Math.round(ultimo.minutos * carriles * 6)}`;
-      } else {
-        carrosLabel.textContent = 'Carros aprox.';
-        carrosSub.textContent = 'Estimación por carril';
-        document.getElementById('carrosAprox').textContent = `~${Math.round(ultimo.minutos * carriles * 0.85)}`;
-      }
-
-      const velEl = document.getElementById('velocidadFila');
-      const velSub = document.getElementById('velocidadSub');
-      if (datos.length >= 2) {
-        const prev = datos[datos.length - 2].minutos;
-        const diff = ultimo.minutos - prev;
-        if (diff <= -10) {
-          velEl.textContent = 'Bajando rápido';
-          velSub.textContent = `${diff} min vs lectura anterior`;
-        } else if (diff < 0) {
-          velEl.textContent = 'Avanzando bien';
-          velSub.textContent = `${diff} min vs lectura anterior`;
-        } else if (diff === 0) {
-          velEl.textContent = 'Estable';
-          velSub.textContent = 'Sin cambios vs anterior';
-        } else if (diff < 10) {
-          velEl.textContent = 'Subiendo leve';
-          velSub.textContent = `+${diff} min vs lectura anterior`;
-        } else {
-          velEl.textContent = 'Poniéndose lenta';
-          velSub.textContent = `+${diff} min vs lectura anterior`;
-        }
-      } else {
-        velEl.textContent = 'En espera';
-        velSub.textContent = 'Se ocupan 2+ registros';
-      }
-
-      const porDia = {};
-      const porHora = {};
-      datos.forEach(d => {
-        const f = new Date(d.fecha);
-        const dia = f.getDay();
-        const hora = f.getHours();
-        if (!porDia[dia]) porDia[dia] = [];
-        if (!porHora[hora]) porHora[hora] = [];
-        porDia[dia].push(d.minutos);
-        porHora[hora].push(d.minutos);
-      });
-
-      let mejorDia = null, minPromDia = Infinity;
-      Object.entries(porDia).forEach(([dia, vals]) => {
-        const prom = vals.reduce((a, b) => a + b, 0) / vals.length;
-        if (prom < minPromDia) { minPromDia = prom; mejorDia = Number(dia); }
-      });
-      if (mejorDia !== null) {
-        document.getElementById('mejorDia').textContent = DIAS[mejorDia];
-        document.getElementById('mejorDiaSub').textContent = `Prom: ${Math.round(minPromDia)} min`;
-      }
-
-      let mejorHora = null, minPromHora = Infinity;
-      Object.entries(porHora).forEach(([hora, vals]) => {
-        const prom = vals.reduce((a, b) => a + b, 0) / vals.length;
-        if (prom < minPromHora) { minPromHora = prom; mejorHora = Number(hora); }
-      });
-      if (mejorHora !== null) {
-        document.getElementById('mejorHora').textContent = String(mejorHora).padStart(2, '0') + ':00';
-        document.getElementById('mejorHoraSub').textContent = `Prom: ${Math.round(minPromHora)} min`;
-      }
-
-      const datosFiltrados = filtrarPorRango(datos);
-      estado.textContent = `Mostrando ${datosFiltrados.length} de ${datos.length} registro(s). Último: ${ultimo.fecha.replace('T', ' ')} (${ultimo.minutos} min).`;
-
-      renderizarGrafica(datosFiltrados);
-    }
-
-    async function iniciar() {
       try {
-        const res = await fetch('./data.json?t=' + Date.now());
-        historialGlobal = await res.json();
-        renderizar();
+        const resp = await fetch("data.json?t=" + Date.now());
+        if (!resp.ok) throw new Error("No se pudo leer data.json");
+        const data = await resp.json();
+        if (!Array.isArray(data) || data.length === 0) throw new Error("Sin registros aún");
+
+        historialGlobal = data;
+        const ultimo = data[data.length - 1];
+        const fechaLimpia = (ultimo.fecha || "").replace("T", " ");
+        tvActualizado.textContent = `Última actualización: ${fechaLimpia}`;
+
+        // Aviso si lleva más de 30 minutos sin actualizarse
+        const fechaUltimo = new Date(ultimo.fecha);
+        const minSinActualizar = Math.floor((Date.now() - fechaUltimo.getTime()) / 60000);
+        if (minSinActualizar > 30) {
+          aviso.style.display = "block";
+          aviso.innerText = `⚠️ CBP no ha actualizado su información pública desde hace ${minSinActualizar} min (${fechaLimpia}). Los saltos en la gráfica se muestran con línea punteada.`;
+        } else {
+          aviso.style.display = "none";
+        }
+
+        renderizarTarjetas(ultimo);
+        renderizarGrafica(document.getElementById("selector-puente").value);
       } catch (err) {
-        document.getElementById('estado').textContent = 'Error al cargar data.json: ' + err.message;
+        tvActualizado.textContent = "Error al cargar datos";
+        aviso.style.display = "block";
+        aviso.innerText = `No se pudieron cargar los tiempos: ${err.message}`;
       }
     }
 
-    document.getElementById('puenteSelect').addEventListener('change', (e) => {
-      puenteActual = e.target.value;
-      renderizar();
+    document.getElementById("btn-actualizar").addEventListener("click", cargarDatos);
+    document.getElementById("selector-puente").addEventListener("change", (e) => {
+      renderizarGrafica(e.target.value);
     });
 
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        laneActual = btn.dataset.lane;
-        renderizar();
-      });
-    });
-
-    document.querySelectorAll('.range-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        rangoActual = btn.dataset.range;
-        renderizar();
-      });
-    });
-
-    document.getElementById('compararGraficaBtn').addEventListener('click', (e) => {
-      compararTodos = !compararTodos;
-      e.target.classList.toggle('active', compararTodos);
-      e.target.textContent = compararTodos ? 'Viendo los 4' : 'Comparar los 4';
-      renderizar();
-    });
-
-    iniciar();
-  </script>
-
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js');
-    }
+    cargarDatos();
   </script>
 </body>
 </html>
