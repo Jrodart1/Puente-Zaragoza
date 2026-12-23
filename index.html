@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Monitor Puentes Juárez</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -63,28 +66,27 @@
       color: #fff;
     }
 
+    /* 4 puentes siempre en una sola fila */
     .grid-puentes {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 14px;
-    }
-    @media (max-width: 520px) {
-      .grid-puentes { grid-template-columns: repeat(2, 1fr); }
     }
     .card-puente {
       background: #161b22;
       border: 1px solid #30363d;
       border-radius: 10px;
-      padding: 10px 8px;
+      padding: 8px 4px;
       text-align: center;
+      min-width: 0;
     }
     .card-puente.rapido { border-color: #2ea043; }
     .card-puente.zaragoza { border-color: #1f6feb; }
-    .card-puente .nombre { font-size: 12px; color: #8b949e; margin-bottom: 4px; }
-    .card-puente .tiempo { font-size: 20px; font-weight: 700; color: #fff; }
-    .card-puente .hace { font-size: 11px; color: #8b949e; margin-top: 2px; }
-    .card-puente .tag { font-size: 11px; color: #3fb950; font-weight: 700; margin-top: 3px; }
+    .card-puente .nombre { font-size: 11px; color: #8b949e; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-puente .tiempo { font-size: 16px; font-weight: 700; color: #fff; }
+    .card-puente .hace { font-size: 10px; color: #8b949e; margin-top: 2px; }
+    .card-puente .tag { font-size: 10px; color: #3fb950; font-weight: 700; margin-top: 2px; }
 
     .box-estado {
       background: #1e190c;
@@ -578,7 +580,8 @@
         backgroundColor: p.color,
         tension: 0.25,
         spanGaps: true,
-        pointRadius: 2,
+        pointRadius: 0,
+        pointHoverRadius: 4,
         borderWidth: 2,
         segment: {
           borderDash: ctx => (ctx.p0.skip || ctx.p1.skip) ? [6, 6] : undefined,
@@ -593,6 +596,7 @@
         data: { labels: etiquetas, datasets },
         options: {
           responsive: true,
+          interaction: { mode: "index", intersect: false },
           plugins: {
             legend: { labels: { color: "#c9d1d9", boxWidth: 12, font: { size: 12 } } }
           },
@@ -610,7 +614,7 @@
 
     async function cargar() {
       try {
-        const resp = await fetch("data.json?t=" + Date.now());
+        const resp = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
         const data = await resp.json();
         historial = Array.isArray(data) ? data : [];
         document.getElementById("sub-registros").textContent = `Historial de 3 meses (${historial.length} registros)`;
