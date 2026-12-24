@@ -81,6 +81,9 @@ def obtener_datos_cbp_json():
                 passenger = port.get("passenger_vehicle_lanes") or {}
                 pedestrian = port.get("pedestrian_lanes") or {}
 
+                if clave == "zaragoza":
+                    print("DEBUG ZARAGOZA JSON:", json.dumps(passenger, ensure_ascii=False))
+
                 # Buscar NEXUS_SENTRI_lanes (con respaldo por si cambia el nombre)
                 sentri_raw = (
                     passenger.get("NEXUS_SENTRI_lanes")
@@ -116,6 +119,9 @@ def obtener_datos_cbp_xml():
             if port_number == codigo:
                 passenger = port.find("passenger_vehicle_lanes")
                 pedestrian = port.find("pedestrian_lanes")
+
+                if clave == "zaragoza" and passenger is not None:
+                    print("DEBUG ZARAGOZA XML:", ET.tostring(passenger, encoding="unicode"))
 
                 if clave == "libre":
                     datos_sentri = {"minutos": None, "estado": "No aplica"}
