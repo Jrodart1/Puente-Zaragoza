@@ -68,12 +68,16 @@
       color: #fff;
     }
 
-    /* 4 puentes siempre en una sola fila */
+    /* 4 puentes en una sola fila (o 2 en SENTRI) */
     .grid-puentes {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
       margin-bottom: 14px;
+    }
+    .grid-puentes.dos-columnas {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
     }
     .card-puente {
       background: #161b22;
@@ -257,12 +261,7 @@
     <div class="desc-estado" id="estado-desc">Consultando tiempos actuales.</div>
   </div>
 
-  <select id="selector-puente">
-    <option value="zaragoza">Puente Zaragoza (Ysleta)</option>
-    <option value="libre">Puente Libre (Córdova)</option>
-    <option value="santafe">Puente Santa Fe (Paso del Norte)</option>
-    <option value="stanton">Puente Stanton (Lerdo)</option>
-  </select>
+  <select id="selector-puente"></select>
 
   <div class="grafica-box">
     <div class="rangos">
@@ -307,14 +306,41 @@
     let chartInstance = null;
 
     const PUENTES = [
-      { clave: "zaragoza", nombre: "Zaragoza", color: "#2f81f7" },
-      { clave: "libre",    nombre: "Libre",    color: "#3fb950" },
-      { clave: "santafe",  nombre: "Santa Fe", color: "#f78166" },
-      { clave: "stanton",  nombre: "Stanton",  color: "#a371f7" },
+      { clave: "zaragoza", nombre: "Zaragoza", nombreLargo: "Puente Zaragoza (Ysleta)", color: "#2f81f7" },
+      { clave: "libre",    nombre: "Libre",    nombreLargo: "Puente Libre (Córdova)", color: "#3fb950" },
+      { clave: "santafe",  nombre: "Santa Fe", nombreLargo: "Puente Santa Fe (Paso del Norte)", color: "#f78166" },
+      { clave: "stanton",  nombre: "Stanton",  nombreLargo: "Puente Stanton (Lerdo)", color: "#a371f7" },
     ];
 
+    function obtenerPuentesActivos() {
+      if (carrilActual === "sentri") {
+        return PUENTES.filter(p => p.clave === "zaragoza" || p.clave === "santafe");
+      }
+      return PUENTES;
+    }
+
+    function actualizarSelectorPuentes() {
+      const sel = document.getElementById("selector-puente");
+      const activos = obtenerPuentesActivos();
+      const valorActual = sel.value;
+
+      sel.innerHTML = activos
+        .map(p => `<option value="${p.clave}">${p.nombreLargo}</option>`)
+        .join("");
+
+      if (activos.some(p => p.clave === valorActual)) {
+        sel.value = valorActual;
+      } else {
+        sel.value = activos[0].clave;
+      }
+    }
+
     function obtenerMinutos(registro, puenteClave, carrilClave) {
-      const val = registro?.puentes?.[puenteClave]?.[carrilClave]?.minutos;
+      let val = registro?.puentes?.[puenteClave]?.[carrilClave]?.minutos;
+      // Si en SENTRI Santa Fe no trae dato propio, respaldar con Stanton
+      if (carrilClave === "sentri" && puenteClave === "santafe" && (val === null || val === undefined || isNaN(val))) {
+        val = registro?.puentes?.stanton?.sentri?.minutos;
+      }
       return (val === null || val === undefined || isNaN(val)) ? null : Number(val);
     }
 
@@ -488,6 +514,9 @@
 
     function renderizar() {
       if (!historial.length) return;
+      actualizarSelectorPuentes();
+
+      const puentesActivos = obtenerPuentesActivos();
       const ultimo = historial[historial.length - 1];
       const textoHace = haceCuanto(ultimo.fecha);
       const minSinActualizar = Math.floor((Date.now() - new Date(ultimo.fecha).getTime()) / 60000);
@@ -503,7 +532,7 @@
       let menorMin = Infinity;
       let masRapido = null;
       const tiempos = {};
-      for (const p of PUENTES) {
+      for (const p of puentesActivos) {
         const m = obtenerMinutos(ultimo, p.clave, carrilActual);
         tiempos[p.clave] = m;
         if (m !== null && m < menorMin) {
@@ -513,8 +542,9 @@
       }
 
       const grid = document.getElementById("grid-puentes");
+      grid.className = puentesActivos.length === 2 ? "grid-puentes dos-columnas" : "grid-puentes";
       grid.innerHTML = "";
-      for (const p of PUENTES) {
+      for (const p of puentesActivos) {
         const m = tiempos[p.clave];
         const esRapido = masRapido && masRapido.clave === p.clave && m !== null;
         const card = document.createElement("div");
@@ -529,10 +559,10 @@
       }
 
       const selClave = document.getElementById("selector-puente").value;
-      const selPuente = PUENTES.find(p => p.clave === selClave) || PUENTES[0];
-      const mSel = tiempos[selClave];
+      const selPuente = puentesActivos.find(p => p.clave === selClave) || puentesActivos[0];
+      const mSel = tiempos[selPuente.clave];
 
-      const vals = historial.map(r => obtenerMinutos(r, selClave, carrilActual)).filter(v => v !== null);
+      const vals = historial.map(r => obtenerMinutos(r, selPuente.clave, carrilActual)).filter(v => v !== null);
       const prom = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
 
       let emoji = "🟡", estadoTxt = "Regular";
@@ -545,25 +575,26 @@
 
       document.getElementById("estado-titulo").textContent = `${emoji} ${estadoTxt}`;
       let desc = prom !== null ? `Promedio histórico en ${selPuente.nombre}: ~${prom} min.` : `Sin promedio suficiente para ${selPuente.nombre}.`;
-      if (masRapido && mSel !== null && masRapido.clave !== selClave) {
+      if (masRapido && mSel !== null && masRapido.clave !== selPuente.clave) {
         const dif = mSel - menorMin;
         if (dif > 0) desc += ` El ${masRapido.nombre} está ${dif} min más rápido (${menorMin} min).`;
-      } else if (masRapido && masRapido.clave === selClave) {
+      } else if (masRapido && masRapido.clave === selPuente.clave) {
         desc += ` Ahorita es el cruce más rápido.`;
       }
       document.getElementById("estado-desc").textContent = desc;
 
-      renderizarGrafica(ultimo, selClave);
-      renderizarPicos(selClave);
-      renderizarResumenSemanal(selClave);
+      renderizarGrafica(ultimo, selPuente.clave, puentesActivos);
+      renderizarPicos(selPuente.clave);
+      renderizarResumenSemanal(selPuente.clave);
     }
 
-    function renderizarGrafica(ultimo, selClave) {
+    function renderizarGrafica(ultimo, selClave, puentesActivos) {
       const limiteMs = Date.now() - horasRango * 3600000;
       const filtrados = historial.filter(r => new Date(r.fecha).getTime() >= limiteMs);
 
       const etiquetas = [];
-      const series = { zaragoza: [], libre: [], santafe: [], stanton: [] };
+      const series = {};
+      for (const p of puentesActivos) series[p.clave] = [];
 
       for (let i = 0; i < filtrados.length; i++) {
         const reg = filtrados[i];
@@ -571,17 +602,17 @@
           const diffMin = (new Date(reg.fecha) - new Date(filtrados[i - 1].fecha)) / 60000;
           if (diffMin > 40) {
             etiquetas.push("···");
-            for (const p of PUENTES) series[p.clave].push(null);
+            for (const p of puentesActivos) series[p.clave].push(null);
           }
         }
         const f = (reg.fecha || "").slice(5, 16).replace("-", "/").replace("T", " ");
         etiquetas.push(f);
-        for (const p of PUENTES) {
+        for (const p of puentesActivos) {
           series[p.clave].push(obtenerMinutos(reg, p.clave, carrilActual));
         }
       }
 
-      const datasets = PUENTES.map(p => ({
+      const datasets = puentesActivos.map(p => ({
         label: p.nombre,
         data: series[p.clave],
         borderColor: p.color,
