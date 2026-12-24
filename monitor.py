@@ -13,7 +13,7 @@ PUERTOS = {
     "zaragoza": "240201",  # Ysleta / Zaragoza
     "libre": "240202",     # Bridge of the Americas / Libre
     "santafe": "240203",   # Paso del Norte / Santa Fe
-    "stanton": "240204",   # Stanton / Lerdo
+    "stanton": "240204",   # Stanton / Lerdo (DCL SENTRI)
 }
 
 
@@ -53,6 +53,14 @@ def obtener_datos_cbp():
                 passenger = port.find("passenger_vehicle_lanes")
                 pedestrian = port.find("pedestrian_lanes")
 
+                # Libre no tiene carril SENTRI
+                if clave == "libre":
+                    datos_sentri = {"minutos": None, "estado": "No aplica"}
+                else:
+                    datos_sentri = parse_carril(
+                        passenger.find("NEXUS_SENTRI_lanes") if passenger is not None else None
+                    )
+
                 resultado["puentes"][clave] = {
                     "standard": parse_carril(
                         passenger.find("standard_lanes") if passenger is not None else None
@@ -60,13 +68,18 @@ def obtener_datos_cbp():
                     "ready": parse_carril(
                         passenger.find("ready_lanes") if passenger is not None else None
                     ),
-                    "sentri": parse_carril(
-                        passenger.find("NEXUS_SENTRI_lanes") if passenger is not None else None
-                    ),
+                    "sentri": datos_sentri,
                     "peatonal": parse_carril(
                         pedestrian.find("standard_lanes") if pedestrian is not None else None
                     ),
                 }
+
+    # Pasar el carril SENTRI de Stanton hacia Santa Fe
+    puentes = resultado["puentes"]
+    if "stanton" in puentes and "santafe" in puentes:
+        sentri_stanton = puentes["stanton"]["sentri"]
+        if sentri_stanton["minutos"] is not None or sentri_stanton["estado"] != "N/A":
+            puentes["santafe"]["sentri"] = sentri_stanton
 
     return resultado
 
