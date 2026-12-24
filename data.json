@@ -15574,5 +15574,82 @@
         }
       }
     }
+  },
+  {
+    "fecha": "2026-12-23T23:49-07:00",
+    "puentes": {
+      "santafe": {
+        "standard": {
+          "minutos": 65,
+          "estado": "delay"
+        },
+        "ready": {
+          "minutos": 55,
+          "estado": "delay"
+        },
+        "sentri": {
+          "minutos": 1,
+          "estado": "no delay"
+        },
+        "peatonal": {
+          "minutos": 5,
+          "estado": "no delay"
+        }
+      },
+      "libre": {
+        "standard": {
+          "minutos": 30,
+          "estado": "delay"
+        },
+        "ready": {
+          "minutos": 25,
+          "estado": "delay"
+        },
+        "sentri": {
+          "minutos": null,
+          "estado": "No aplica"
+        },
+        "peatonal": {
+          "minutos": 1,
+          "estado": "no delay"
+        }
+      },
+      "stanton": {
+        "standard": {
+          "minutos": null,
+          "estado": "Cerrado"
+        },
+        "ready": {
+          "minutos": null,
+          "estado": "N/A"
+        },
+        "sentri": {
+          "minutos": 1,
+          "estado": "no delay"
+        },
+        "peatonal": {
+          "minutos": null,
+          "estado": "N/A"
+        }
+      },
+      "zaragoza": {
+        "standard": {
+          "minutos": null,
+          "estado": "Cerrado"
+        },
+        "ready": {
+          "minutos": 25,
+          "estado": "delay"
+        },
+        "sentri": {
+          "minutos": 1,
+          "estado": "no delay"
+        },
+        "peatonal": {
+          "minutos": 1,
+          "estado": "no delay"
+        }
+      }
+    }
   }
 ]
