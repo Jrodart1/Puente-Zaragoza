@@ -11,9 +11,9 @@ CBP_XML_URL = "https://bwt.cbp.gov/xml/bwt.xml"
 
 # Puentes de Ciudad Juárez / El Paso (códigos de puerto en CBP)
 PUERTOS = {
-    "zaragoza": "240201",  # Ysleta / Zaragoza
+    "santafe": "240201",   # Paso del Norte / Santa Fe
     "libre": "240202",     # Bridge of the Americas / Libre
-    "santafe": "240203",   # Paso del Norte / Santa Fe
+    "zaragoza": "240203",  # Ysleta / Zaragoza
     "stanton": "240204",   # Stanton / Lerdo (DCL SENTRI)
 }
 
@@ -23,7 +23,8 @@ def parse_carril_dict(datos):
         return {"minutos": None, "estado": "N/A"}
 
     estado = str(datos.get("operational_status") or "").strip()
-    delay_str = str(datos.get("delay_minutes") or "").strip()
+    raw_delay = datos.get("delay_minutes")
+    delay_str = "" if raw_delay is None else str(raw_delay).strip()
 
     if delay_str.isdigit():
         return {"minutos": int(delay_str), "estado": estado or "Abierto"}
@@ -62,8 +63,8 @@ def aplicar_reglas_locales(puentes):
     # Pasar el carril SENTRI de Stanton hacia Santa Fe
     if "stanton" in puentes and "santafe" in puentes:
         sentri_stanton = puentes["stanton"]["sentri"]
-        if sentri_stanton["minutos"] is not None or sentri_stanton["estado"] != "N/A":
-            puentes["santafe"]["sentri"] = sentri_stanton
+        if sentri_stanton["minutos"] is not None or sentri_stanton["estado"] not in ("N/A", "Update Pending"):
+            puentes["santafe"]["sentri"] = dict(sentri_stanton)
 
     return puentes
 
