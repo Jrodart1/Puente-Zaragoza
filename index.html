@@ -132,6 +132,49 @@
     .box-estado .titulo-estado { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 4px; }
     .box-estado .desc-estado { font-size: 13px; color: #c9d1d9; line-height: 1.45; }
 
+    /* Bloque de pronóstico próxima hora (solo Juárez -> El Paso) */
+    .pronostico-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .pronostico-head {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .pronostico-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f0f6fc;
+    }
+    .pronostico-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid #30363d;
+      background: #21262d;
+      color: #c9d1d9;
+      white-space: nowrap;
+    }
+    .pronostico-badge.baja    { background: #122d1b; color: #3fb950; border-color: #2ea043; }
+    .pronostico-badge.estable { background: #10253d; color: #58a6ff; border-color: #1f6feb; }
+    .pronostico-badge.sube    { background: #3c1618; color: #f85149; border-color: #da3633; }
+    .pronostico-badge.neutro  { background: #21262d; color: #8b949e; border-color: #30363d; }
+    .pronostico-rango {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .pronostico-detalle {
+      font-size: 11.5px;
+      color: #8b949e;
+      line-height: 1.4;
+    }
+
     select {
       width: 100%;
       background: #161b22;
@@ -401,6 +444,7 @@
     <div class="box-estado" id="box-estado">
       <div class="titulo-estado" id="estado-titulo">Cargando...</div>
       <div class="desc-estado" id="estado-desc">Consultando tiempos actuales.</div>
+      <div class="pronostico-box" id="pronostico-box"></div>
     </div>
 
     <select id="selector-puente"></select>
@@ -505,6 +549,8 @@
       santafe: "Santa Fe",
     };
 
+    const DIAS_PLURAL = ["domingos", "lunes", "martes", "miércoles", "jueves", "viernes", "sábados"];
+
     function obtenerPuentesActivos() {
       if (carrilActual === "sentri") {
         return PUENTES.filter(p => p.clave === "zaragoza" || p.clave === "santafe");
@@ -559,6 +605,211 @@
       if (s.includes("lento") || s.includes("moderad") || s.includes("regular")) return { badge: "moderada", card: "amarillo" };
       if (s.includes("lleno") || s.includes("detenid") || s.includes("larga") || s.includes("pesad")) return { badge: "larga", card: "rojo" };
       return { badge: "", card: "" };
+    }
+
+    function mediana(arr) {
+      if (!arr.length) return null;
+      const s = [...arr].sort((a, b) => a - b);
+      const mid = Math.floor(s.length / 2);
+      return s.length % 2 === 0 ? (s[mid - 1] + s[mid]) / 2 : s[mid];
+    }
+
+    function diffCircularMin(a, b) {
+      const d = Math.abs(a - b) % 1440;
+      return Math.min(d, 1440 - d);
+    }
+
+    function diaParaVentana(p, targetMin) {
+      let d = p.diaSem;
+      const diff = targetMin - p.minDia;
+      if (diff > 720) d = (d + 6) % 7;
+      else if (diff < -720) d = (d + 1) % 7;
+      return d;
+    }
+
+    function claveDiaVentana(p, targetMin) {
+      const diff = targetMin - p.minDia;
+      let t = p.t;
+      if (diff > 720) t -= 86400000;
+      else if (diff < -720) t += 86400000;
+      const d = new Date(t);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function esFinDeSemana(dia) {
+      return dia === 0 || dia === 6;
+    }
+
+    function calcularPronosticoHora(puenteClave, carrilClave, mSel, ultimoFechaStr) {
+      if (mSel === null || mSel === undefined || isNaN(mSel)) {
+        return {
+          icono: "⚪",
+          texto: "Sin datos",
+          clase: "neutro",
+          rango: "",
+          detalle: "No hay lectura actual de CBP para estimar la próxima hora."
+        };
+      }
+
+      const refDate = new Date(ultimoFechaStr);
+      const refMs = refDate.getTime();
+      if (isNaN(refMs)) return null;
+
+      const minAntig = Math.floor((Date.now() - refMs) / 60000);
+      if (minAntig > 90) {
+        return {
+          icono: "⏸️",
+          texto: "Pausado",
+          clase: "neutro",
+          rango: "",
+          detalle: `Última lectura CBP hace ${minAntig} min; esperando datos frescos para estimar.`
+        };
+      }
+
+      const diaRef = refDate.getDay();
+      const minDiaRef = refDate.getHours() * 60 + refDate.getMinutes();
+      const minDiaSig = (minDiaRef + 60) % 1440;
+      const diaSig = (minDiaRef + 60 >= 1440) ? (diaRef + 1) % 7 : diaRef;
+
+      const puntos = historial
+        .map(r => {
+          const d = new Date(r.fecha);
+          const t = d.getTime();
+          const m = obtenerMinutos(r, puenteClave, carrilClave);
+          if (isNaN(t) || m === null) return null;
+          return { t, m, diaSem: d.getDay(), minDia: d.getHours() * 60 + d.getMinutes() };
+        })
+        .filter(Boolean);
+
+      // Excluye últimas 3 h para no contaminar el patrón histórico con la lectura actual
+      const histPuntos = puntos.filter(p => p.t < refMs - 3 * 3600000);
+
+      // Tendencia reciente (busca el registro más cercano a hace 45 min, entre 25 y 75 min)
+      const candidatosRec = puntos.filter(p => p.t >= refMs - 75 * 60000 && p.t <= refMs - 25 * 60000);
+      let deltaReciente = null;
+      let minAtras = null;
+      if (candidatosRec.length) {
+        candidatosRec.sort((a, b) => Math.abs((refMs - a.t) - 45 * 60000) - Math.abs((refMs - b.t) - 45 * 60000));
+        deltaReciente = mSel - candidatosRec[0].m;
+        minAtras = Math.round((refMs - candidatosRec[0].t) / 60000);
+      }
+
+      const valoresPorDia = (targetMin, targetDia, filtroFn) => {
+        const porDia = {};
+        for (const p of histPuntos) {
+          if (diffCircularMin(p.minDia, targetMin) > 35) continue;
+          const dVent = diaParaVentana(p, targetMin);
+          if (!filtroFn(dVent, targetDia)) continue;
+          const key = claveDiaVentana(p, targetMin);
+          if (!porDia[key]) porDia[key] = [];
+          porDia[key].push(p.m);
+        }
+        return Object.values(porDia).map(arr => mediana(arr));
+      };
+
+      const niveles = [
+        {
+          minDias: 2,
+          etiqueta: `mismos ${DIAS_PLURAL[diaRef]}`,
+          fn: (d, t) => d === t
+        },
+        {
+          minDias: 3,
+          etiqueta: esFinDeSemana(diaRef) ? "fines de semana" : "días entre semana",
+          fn: (d, t) => esFinDeSemana(d) === esFinDeSemana(t)
+        },
+        {
+          minDias: 3,
+          etiqueta: "todos los días",
+          fn: () => true
+        }
+      ];
+
+      let elegido = null;
+      for (const n of niveles) {
+        const act = valoresPorDia(minDiaRef, diaRef, n.fn);
+        const sig = valoresPorDia(minDiaSig, diaSig, n.fn);
+        if (act.length >= n.minDias && sig.length >= n.minDias) {
+          elegido = { etiqueta: n.etiqueta, act, sig };
+          break;
+        }
+      }
+
+      const txtReciente = deltaReciente !== null
+        ? ` Últ. ${minAtras} min: ${deltaReciente > 0 ? "+" : ""}${deltaReciente} min.`
+        : "";
+
+      if (!elegido) {
+        if (deltaReciente !== null && Math.abs(deltaReciente) >= 8) {
+          const sube = deltaReciente > 0;
+          const est = Math.max(0, Math.round(mSel + deltaReciente * 0.5));
+          return {
+            icono: sube ? "↗️" : "↘️",
+            texto: sube ? "Tendencia a subir" : "Tendencia a bajar",
+            clase: sube ? "sube" : "baja",
+            rango: `(~${Math.max(0, est - 6)}–${est + 6} min)`,
+            detalle: `Aún faltan días de historial para este horario.${txtReciente}`
+          };
+        }
+        return {
+          icono: "⏳",
+          texto: "Aprendiendo patrón",
+          clase: "neutro",
+          rango: "",
+          detalle: `Se necesitan más días de historial para este horario.${txtReciente}`
+        };
+      }
+
+      const histAct = mediana(elegido.act);
+      const histSig = mediana(elegido.sig);
+      const cambioHist = histSig - histAct;
+      const aporteRec = deltaReciente !== null ? Math.max(-12, Math.min(12, deltaReciente)) * 0.25 : 0;
+
+      const estRaw = 0.55 * (mSel + cambioHist) + 0.45 * histSig + aporteRec;
+      const estimado = Math.max(0, Math.round(estRaw));
+      const diffEst = estimado - mSel;
+      const umbral = Math.max(5, Math.round(mSel * 0.15));
+
+      const mad = mediana(elegido.sig.map(v => Math.abs(v - histSig))) || 6;
+      const margen = Math.max(5, Math.min(18, Math.round(mad)));
+      const rangoMin = Math.max(0, estimado - margen);
+      const rangoMax = estimado + margen;
+
+      let icono = "➡️", texto = "Se mantiene", clase = "estable";
+      if (diffEst >= umbral) {
+        icono = "↗️"; texto = "Puede subir"; clase = "sube";
+      } else if (diffEst <= -umbral && mSel >= 8) {
+        icono = "↘️"; texto = "Puede bajar"; clase = "baja";
+      }
+
+      const verboHist = cambioHist >= 5 ? "subir" : (cambioHist <= -5 ? "bajar" : "mantenerse");
+      const detalle = `Ref.: ${elegido.etiqueta} (${elegido.sig.length} días) suele ${verboHist} hacia ~${Math.round(histSig)} min.${txtReciente}`;
+
+      return {
+        icono,
+        texto,
+        clase,
+        rango: `(~${rangoMin}–${rangoMax} min)`,
+        detalle
+      };
+    }
+
+    function renderizarPronostico(puenteClave, mSel, ultimoFechaStr) {
+      const box = document.getElementById("pronostico-box");
+      const pron = calcularPronosticoHora(puenteClave, carrilActual, mSel, ultimoFechaStr);
+      if (!pron) {
+        box.style.display = "none";
+        return;
+      }
+      box.style.display = "block";
+      box.innerHTML = `
+        <div class="pronostico-head">
+          <span class="pronostico-label">Próxima hora:</span>
+          <span class="pronostico-badge ${pron.clase}">${pron.icono} ${pron.texto}</span>
+          ${pron.rango ? `<span class="pronostico-rango">${pron.rango}</span>` : ""}
+        </div>
+        <div class="pronostico-detalle">${pron.detalle}</div>
+      `;
     }
 
     function obtenerTop3Picos(puenteClave, carrilClave) {
@@ -744,6 +995,7 @@
       }
       document.getElementById("estado-desc").textContent = desc;
 
+      renderizarPronostico(selPuente.clave, mSel, ultimo.fecha);
       renderizarGrafica(ultimo, selPuente.clave, puentesActivos);
       renderizarPicos(selPuente.clave);
       renderizarResumenSemanal(selPuente.clave);
