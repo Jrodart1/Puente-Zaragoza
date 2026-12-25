@@ -43,5 +43,50 @@
         "kb": 194
       }
     ]
+  },
+  {
+    "fecha": "2026-12-24T21:38:41-07:00",
+    "camaras": [
+      {
+        "clave": "zaragoza_2",
+        "nombre": "Zaragoza — Carriles puente peatonal",
+        "estado": "Activa",
+        "imagen": "cams_regreso/zaragoza_2.jpg",
+        "detalle": "El Paso → Juárez: carriles izquierdos",
+        "kb": 198
+      },
+      {
+        "clave": "zaragoza_1",
+        "nombre": "Zaragoza — Rampa hacia Juárez",
+        "estado": "Activa",
+        "imagen": "cams_regreso/zaragoza_1.jpg",
+        "detalle": "Tráfico rumbo a Juárez",
+        "kb": 148
+      },
+      {
+        "clave": "zaragoza_3",
+        "nombre": "Zaragoza — Caseta El Paso",
+        "estado": "Activa",
+        "imagen": "cams_regreso/zaragoza_3.jpg",
+        "detalle": "Salida de caseta hacia el puente",
+        "kb": 76
+      },
+      {
+        "clave": "pdn_1",
+        "nombre": "Lerdo (Stanton) — Plaza / Fila",
+        "estado": "Activa",
+        "imagen": "cams_regreso/pdn_1.jpg",
+        "detalle": "El Paso → Juárez (etiquetada PDN en servidor)",
+        "kb": 79
+      },
+      {
+        "clave": "stanton_3",
+        "nombre": "Lerdo (Stanton) — Bajada a Juárez",
+        "estado": "Activa",
+        "imagen": "cams_regreso/stanton_3.jpg",
+        "detalle": "Vista desde El Paso hacia Juárez",
+        "kb": 203
+      }
+    ]
   }
 ]
