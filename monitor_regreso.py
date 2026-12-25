@@ -64,18 +64,6 @@ CAMARAS = [
         ],
     },
     {
-        "clave": "pdn_1",
-        "puente": "lerdo",
-        "nombre": "Lerdo (Stanton) — Plaza / Fila",
-        "url": "https://zoocams.elpasozoo.org/bridgepdn1.m3u8",
-        "detalle": "El Paso → Juárez (etiquetada PDN en servidor)",
-        "roi": [
-            (0.15, 0.15), (0.41, 0.17), (0.60, 0.27),
-            (0.82, 0.40), (1.00, 0.52), (1.00, 0.98),
-            (0.24, 0.98), (0.16, 0.60), (0.12, 0.32),
-        ],
-    },
-    {
         "clave": "stanton_3",
         "puente": "lerdo",
         "nombre": "Lerdo (Stanton) — Bajada a Juárez",
@@ -87,11 +75,24 @@ CAMARAS = [
             (0.20, 0.53), (0.36, 0.46), (0.43, 0.38),
         ],
     },
+    {
+        "clave": "pdn_1",
+        "puente": "santafe",
+        "nombre": "Santa Fe (Paso del Norte)",
+        "url": "https://zoocams.elpasozoo.org/bridgepdn1.m3u8",
+        "detalle": "Vista vehicular Puente Santa Fe",
+        "roi": [
+            (0.15, 0.15), (0.41, 0.17), (0.60, 0.27),
+            (0.82, 0.40), (1.00, 0.52), (1.00, 0.98),
+            (0.24, 0.98), (0.16, 0.60), (0.12, 0.32),
+        ],
+    },
 ]
 
 PUENTES_META = {
     "zaragoza": "Zaragoza",
     "lerdo": "Lerdo (Stanton)",
+    "santafe": "Santa Fe",
 }
 
 
@@ -185,7 +186,6 @@ def capturar_frames_clip(url: str, segundos=7):
                 elif len(muestras) == 1:
                     muestras.append(ultimo_frame)
                 else:
-                    # Nos quedamos con primero, intermedio y último
                     if len(muestras) > 2:
                         muestras = [muestras[0], muestras[len(muestras) // 2], ultimo_frame]
                     else:
@@ -239,7 +239,6 @@ def calcular_movimiento(frames, roi_norm):
     for f in frames:
         small = cv2.resize(f, (w_an, h_an), interpolation=cv2.INTER_AREA) if escala < 1.0 else f
         g = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
-        # Recorta brillos extremos (>220) para que lámparas y reflejos fijos no den falso movimiento
         g = np.minimum(g, 220)
         g = cv2.GaussianBlur(g, (5, 5), 0)
         grises.append(g)
@@ -275,7 +274,6 @@ def detectar_vehiculos(model, frame, roi_norm):
             x1, y1, x2, y2 = [float(v) for v in box.xyxy[0].tolist()]
             conf = float(box.conf[0].item())
             cx = (x1 + x2) / 2.0
-            # Punto centro-bajo para respetar mejor la perspectiva de los carriles
             cy = (y1 + 2.0 * y2) / 3.0
             if cv2.pointPolygonTest(poly, (cx, cy), False) >= 0:
                 cajas.append((int(x1), int(y1), int(x2), int(y2), conf))
@@ -308,21 +306,17 @@ def anotar_y_guardar(frame, roi_norm, cajas, carros, mov_pct, destino: Path):
     h, w = vis.shape[:2]
     poly = roi_a_poligono(roi_norm, w, h)
 
-    # Borde sutil verde marcando los carriles medidos
     overlay = vis.copy()
     cv2.polylines(overlay, [poly], isClosed=True, color=(80, 185, 63), thickness=max(2, w // 450))
     cv2.addWeighted(overlay, 0.72, vis, 0.28, 0, vis)
 
-    # Recuadros en cada vehículo contado dentro de la zona
     for x1, y1, x2, y2, _ in cajas:
         cv2.rectangle(vis, (x1, y1), (x2, y2), (80, 185, 63), max(2, w // 500))
 
-    # Redimensionar para mantener el repo ligero sin perder nitidez en móvil
     if w > MAX_ANCHO_IMG:
         nuevo_h = int(h * (MAX_ANCHO_IMG / w))
         vis = cv2.resize(vis, (MAX_ANCHO_IMG, nuevo_h), interpolation=cv2.INTER_AREA)
 
-    # Etiqueta discreta abajo a la izquierda (sin tapar el reloj de zaragoza_1)
     if carros is not None:
         txt_mov = f" | mov {mov_pct:.1f}%" if mov_pct is not None else ""
         etiqueta = f"{carros} auto{'s' if carros != 1 else ''}{txt_mov}"
