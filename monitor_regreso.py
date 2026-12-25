@@ -27,6 +27,14 @@ USER_AGENT = (
 # Clases COCO de vehículos: 2=auto, 3=moto, 5=camión/bus, 7=camión de carga
 CLASES_VEHICULOS = [2, 3, 5, 7]
 
+# Colores BGR para OpenCV según la categoría
+COLORES_ESTADO_BGR = {
+    "Despejado": (255, 166, 88),  # Azul (#58a6ff)
+    "Fluido":    (80, 185, 63),   # Verde (#3fb950)
+    "Lento":     (96, 204, 242),  # Amarillo (#f2cc60)
+    "Lleno":     (73, 81, 248),   # Rojo (#f85149)
+}
+
 # Polígonos ROI en porcentajes (0.0 a 1.0) basados en tus cuadrículas
 CAMARAS = [
     {
@@ -298,14 +306,16 @@ def clasificar_camara(carros, mov_pct):
         return "Fluido"
     if mov_pct >= 1.5:
         return "Lento"
-    return "Detenido"
+    return "Lleno" if carros >= 4 else "Lento"
 
 
-def anotar_y_guardar(frame, roi_norm, cajas, carros, mov_pct, destino: Path):
+def anotar_y_guardar(frame, roi_norm, cajas, carros, mov_pct, estado, destino: Path):
     vis = frame.copy()
     h, w = vis.shape[:2]
     poly = roi_a_poligono(roi_norm, w, h)
+    color_estado = COLORES_ESTADO_BGR.get(estado, (243, 237, 230))
 
+    # Borde del área medida en verde sutil y recuadros en los vehículos
     overlay = vis.copy()
     cv2.polylines(overlay, [poly], isClosed=True, color=(80, 185, 63), thickness=max(2, w // 450))
     cv2.addWeighted(overlay, 0.72, vis, 0.28, 0, vis)
@@ -317,15 +327,30 @@ def anotar_y_guardar(frame, roi_norm, cajas, carros, mov_pct, destino: Path):
         nuevo_h = int(h * (MAX_ANCHO_IMG / w))
         vis = cv2.resize(vis, (MAX_ANCHO_IMG, nuevo_h), interpolation=cv2.INTER_AREA)
 
+    # Etiqueta inferior izquierda con color según categoría (Despejado / Fluido / Lento / Lleno)
     if carros is not None:
         txt_mov = f" | mov {mov_pct:.1f}%" if mov_pct is not None else ""
-        etiqueta = f"{carros} auto{'s' if carros != 1 else ''}{txt_mov}"
-        vh = vis.shape[0]
-        cv2.rectangle(vis, (8, vh - 34), (8 + len(etiqueta) * 9 + 14, vh - 8), (13, 17, 23), -1)
-        cv2.putText(
-            vis, etiqueta, (15, vh - 15),
-            cv2.FONT_HERSHEY_SIMPLEX, 0.52, (230, 237, 243), 1, cv2.LINE_AA
-        )
+        txt_autos = f"{carros} auto{'s' if carros != 1 else ''}"
+        etiqueta = f"{estado} | {txt_autos}{txt_mov}"
+    else:
+        etiqueta = estado
+
+    vh, vw = vis.shape[:2]
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    scale = 0.50
+    thickness = 1
+    (tw, _), _ = cv2.getTextSize(etiqueta, font, scale, thickness)
+    x0, y0 = 8, vh - 34
+    x1 = min(vw - 8, x0 + tw + 30)
+    y1 = vh - 8
+
+    cv2.rectangle(vis, (x0, y0), (x1, y1), (13, 17, 23), -1)
+    cv2.rectangle(vis, (x0, y0), (x1, y1), color_estado, 1)
+    cv2.circle(vis, (x0 + 11, (y0 + y1) // 2), 5, color_estado, -1)
+    cv2.putText(
+        vis, etiqueta, (x0 + 22, y1 - 8),
+        font, scale, (230, 237, 243), thickness, cv2.LINE_AA
+    )
 
     cv2.imwrite(str(destino), vis, [int(cv2.IMWRITE_JPEG_QUALITY), JPEG_QUALITY])
     return destino.stat().st_size // 1024
@@ -374,7 +399,7 @@ def construir_resumen_puentes(camaras_salida):
             espera_min = min(45, 6 + round(carros_total * 1.2))
             rango = f"{max(4, espera_min - 4)}–{espera_min + 5} min"
         else:
-            estado = "Detenido"
+            estado = "Lleno" if carros_total >= 4 else "Lento"
             espera_min = min(75, 16 + round(carros_total * 2.2))
             rango = f"{max(10, espera_min - 5)}–{espera_min + 6} min"
 
@@ -414,7 +439,7 @@ def main():
             mov_pct = calcular_movimiento(frames, cam["roi"])
             carros, cajas = detectar_vehiculos(model, ultimo, cam["roi"])
             estado = clasificar_camara(carros, mov_pct)
-            kb = anotar_y_guardar(ultimo, cam["roi"], cajas, carros, mov_pct, destino)
+            kb = anotar_y_guardar(ultimo, cam["roi"], cajas, carros, mov_pct, estado, destino)
 
             print(f"[OK] {clave}: {estado} | carros={carros} | mov={mov_pct}% | {kb} KB ({len(frames)} frames)")
             camaras_salida.append({
