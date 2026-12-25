@@ -1,105 +1,146 @@
+import html
 import re
-from urllib.parse import urljoin
+import subprocess
+from datetime import datetime
+from pathlib import Path
 import requests
 import urllib3
 
-BASE = "https://puentesfronterizos.gob.mx"
-PAGINAS = [
-    "/",
-    "/reporte-de-puentes-fronterizos-ciudad-juarez.php",
-    "/puente-internacional-zaragoza-ysleta.php",
-    "/puente-internacional-paso-del-norte.php",
-    "/puente-internacional-lerdo-stanton.php",
-    "/puente-internacional-guadalupe-tornillo.php",
-]
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+OUT_DIR = Path("cams_test")
+OUT_DIR.mkdir(exist_ok=True)
 
 HEADERS = {
     "User-Agent": (
-        "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 "
-        "(KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"
-    )
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+    ),
+    "Referer": "https://puentesfronterizos.gob.mx/",
 }
 
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+CAMARAS_M3U8 = [
+    ("zaragoza_1", "Zaragoza 1 (m3u8)", "https://zoocams.elpasozoo.org/BridgeZaragoza1.m3u8"),
+    ("zaragoza_2", "Zaragoza 2 (m3u8)", "https://zoocams.elpasozoo.org/BridgeZaragoza2.m3u8"),
+    ("zaragoza_3", "Zaragoza 3 (m3u8)", "https://zoocams.elpasozoo.org/BridgeZaragoza3.m3u8"),
+    ("pdn_1",      "Paso del Norte 1 (m3u8)", "https://zoocams.elpasozoo.org/bridgepdn1.m3u8"),
+    ("santafe_3",  "Santa Fe 3 (m3u8)", "https://zoocams.elpasozoo.org/bridgesantafe3.m3u8"),
+    ("santafe_4",  "Santa Fe 4 (m3u8)", "https://zoocams.elpasozoo.org/bridgesantafe4.m3u8"),
+    ("stanton_1",  "Stanton 1 (m3u8)", "https://zoocams.elpasozoo.org/BridgeStanton1.m3u8"),
+    ("stanton_2",  "Stanton 2 (m3u8)", "https://zoocams.elpasozoo.org/BridgeStanton2.m3u8"),
+    ("stanton_3",  "Stanton 3 (m3u8)", "https://zoocams.elpasozoo.org/BridgeStanton3.m3u8"),
+]
 
+CAMARAS_JPG = [
+    ("ep_zbc02", "El Paso Zaragoza zbc02 (JPG)", "http://zbc02.elpasotexas.gov/axis-cgi/jpg/image.cgi?resolution=4CIF"),
+    ("ep_pdnc02", "El Paso PDN pdnc02 (JPG)", "http://pdnc02.elpasotexas.gov/axis-cgi/jpg/image.cgi?resolution=4CIF"),
+]
 
-def bajar(url):
-    try:
-        return requests.get(url, headers=HEADERS, timeout=20)
-    except requests.exceptions.SSLError:
-        return requests.get(url, headers=HEADERS, timeout=20, verify=False)
-
-
-# 1) Los enlaces que se cortaron en la portada (después de data2025.php)
-r_home = bajar(BASE + "/")
-links_home = sorted(set(re.findall(
-    r'href=["\']([^"\']*(?:camara|puente|vivo|live|video|stream|fila|linea|trafico)[^"\']*)["\']',
-    r_home.text, re.IGNORECASE
-)))
-print(f"=== PORTADA: últimos enlaces ({len(links_home)} totales) ===")
-for item in links_home[28:]:
-    print("  ", item)
-
-# 2) Escaneo a fondo de las páginas de reporte y de cada puente
-patrones = {
-    "Iframes/video/source": r'<(?:iframe|video|source|embed)[^>]+(?:data-)?src=["\']([^"\']+)["\']',
-    "Streams/cams/players": r'(?:(?:rtsp|rtmp)://[^\s"\'<>\\]+|(?:https?:|//)[^\s"\'<>\\]*(?:m3u8|mp4|flv|mjpg|mjpeg|stream|live|camara|camera|youtube|youtu\.be|vimeo|twitch|snapshot|cgi-bin|hls|wowza|ipcam|angelcam)[^\s"\'<>\\]*)',
-    "Enlaces internos/externos clave": r'href=["\']([^"\']*(?:cam|vivo|live|video|stream|fila|tiempo|espera|reporte|trafico|map|youtu)[^"\']*)["\']',
-    "Scripts no genéricos": r'<script[^>]+src=["\']([^"\']+)["\']',
-    "AJAX/API (.php/.json)": r'["\']([^"\']*(?:ajax|api|cam|reporte|fila|espera|tiempo|trafico)[^"\']*\.(?:php|json)(?:\?[^"\']*)?)["\']',
-    "Imágenes (sin banners)": r'<img[^>]+(?:data-)?src=["\']([^"\']+)["\']',
-}
-
-for ruta in PAGINAS[1:]:
-    print(f"\n=== {ruta} ===")
-    try:
-        r = bajar(urljoin(BASE, ruta))
-    except Exception as e:
-        print("ERROR:", e)
-        continue
-
-    print(f"STATUS: {r.status_code} | LEN: {len(r.text)}")
-    html = r.text
-
-    for nombre, patron in patrones.items():
-        encontrados = sorted(set(re.findall(patron, html, re.IGNORECASE)))
-        if nombre == "Imágenes (sin banners)":
-            encontrados = [
-                x for x in encontrados
-                if not re.search(r'(?:banners|logo|icon|redes|facebook|twitter|instagram|whatsapp|btn|flecha)', x, re.I)
-            ]
-        if nombre == "Scripts no genéricos":
-            encontrados = [
-                x for x in encontrados
-                if not re.search(r'(?:jquery|bootstrap|popper|fontawesome|gtag|analytics|modernizr)', x, re.I)
-            ]
-        if encontrados:
-            print(f"-- {nombre} ({len(encontrados)}) --")
-            for item in encontrados[:20]:
-                print("  ", item)
-
-    if "reporte-de-puentes" in ruta:
-        menciones = re.findall(
-            r'.{0,60}(?:camara|cámara|en vivo|video|fila|espera|minuto|iframe|fetch|ajax).{0,80}',
-            html, re.IGNORECASE
-        )
-        vistos = []
-        for m in menciones:
-            limpio = re.sub(r'\s+', ' ', m).strip()
-            if limpio not in vistos:
-                vistos.append(limpio)
-            if len(vistos) >= 15:
-                break
-        if vistos:
-            print(f"-- Menciones en HTML reporte ({len(vistos)}) --")
-            for v in vistos:
-                print("  ", v[:180])
-
-# 3) Vistazo rápido a data.php
-print("\n=== /data.php ===")
+# 1) Revisar camaras-en-vivo.php por si trae más cámaras (ej. Puente Libre) o etiquetas
+print("=== Revisando camaras-en-vivo.php ===")
 try:
-    r = bajar(BASE + "/data.php")
-    print("STATUS:", r.status_code, "| TYPE:", r.headers.get("Content-Type"))
-    print(r.text[:600])
+    r = requests.get("https://www.puentesfronterizos.gob.mx/camaras-en-vivo.php", headers=HEADERS, timeout=20, verify=False)
+    print("STATUS:", r.status_code, "| LEN:", len(r.text))
+    extras = sorted(set(re.findall(
+        r'https?://[^\s"\'<>\\]*(?:m3u8|axis-cgi|image\.cgi|camstreamer|youtube\.com/embed)[^\s"\'<>\\]*',
+        r.text, re.IGNORECASE
+    )))
+    print(f"Enlaces encontrados en camaras-en-vivo.php ({len(extras)}):")
+    for e in extras[:40]:
+        print("  ", e)
 except Exception as e:
-    print("ERROR:", e)
+    print("ERROR camaras-en-vivo:", e)
+
+# 2) Probar fotos directas de El Paso (Axis CGI)
+resultados = []
+print("\n=== Capturando JPG directos ===")
+for clave, nombre, url in CAMARAS_JPG:
+    destino = OUT_DIR / f"{clave}.jpg"
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=15)
+        ctype = r.headers.get("Content-Type", "")
+        if r.status_code == 200 and "image" in ctype.lower() and len(r.content) > 2000:
+            destino.write_bytes(r.content)
+            print(f"[OK] {clave}: {len(r.content)} bytes ({ctype})")
+            resultados.append((clave, nombre, url, True, f"{len(r.content)//1024} KB"))
+        else:
+            print(f"[FAIL] {clave}: HTTP {r.status_code} | {ctype} | {len(r.content)} bytes")
+            resultados.append((clave, nombre, url, False, f"HTTP {r.status_code}"))
+    except Exception as e:
+        print(f"[ERROR] {clave}: {e}")
+        resultados.append((clave, nombre, url, False, str(e)[:80]))
+
+# 3) Probar 1 frame de cada stream .m3u8 con ffmpeg
+print("\n=== Capturando frames HLS (.m3u8) ===")
+for clave, nombre, url in CAMARAS_M3U8:
+    destino = OUT_DIR / f"{clave}.jpg"
+    cmd = [
+        "ffmpeg", "-y", "-nostdin", "-loglevel", "error",
+        "-user_agent", HEADERS["User-Agent"],
+        "-headers", "Referer: https://puentesfronterizos.gob.mx/\r\n",
+        "-i", url,
+        "-frames:v", "1",
+        "-q:v", "3",
+        str(destino),
+    ]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
+        if proc.returncode == 0 and destino.exists() and destino.stat().st_size > 2000:
+            kb = destino.stat().st_size // 1024
+            print(f"[OK] {clave}: {kb} KB")
+            resultados.append((clave, nombre, url, True, f"{kb} KB"))
+        else:
+            err = (proc.stderr or "Sin salida").strip().splitlines()[-1][:100] if proc.stderr else f"code {proc.returncode}"
+            print(f"[FAIL] {clave}: {err}")
+            resultados.append((clave, nombre, url, False, err))
+    except subprocess.TimeoutExpired:
+        print(f"[TIMEOUT] {clave}")
+        resultados.append((clave, nombre, url, False, "Timeout (>25s)"))
+    except Exception as e:
+        print(f"[ERROR] {clave}: {e}")
+        resultados.append((clave, nombre, url, False, str(e)[:80]))
+
+# 4) Generar galería HTML temporal para verlas todas juntas desde el cel
+ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+tarjetas = []
+for clave, nombre, url, ok, info in resultados:
+    cuerpo = (
+        f'<img src="{clave}.jpg?t={int(datetime.utcnow().timestamp())}" alt="{html.escape(nombre)}" />'
+        if ok else f'<div class="fail">No respondió: {html.escape(info)}</div>'
+    )
+    tarjetas.append(f"""
+    <div class="card {'ok' if ok else 'bad'}">
+      <div class="head"><strong>{html.escape(nombre)}</strong><span>{html.escape(clave)} · {html.escape(info)}</span></div>
+      {cuerpo}
+      <div class="url">{html.escape(url)}</div>
+    </div>
+    """)
+
+galeria = f"""<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Prueba Cámaras</title>
+<style>
+  body {{ background:#0d1117; color:#e6edf3; font-family:sans-serif; padding:12px; max-width:760px; margin:0 auto; }}
+  h1 {{ font-size:20px; margin-bottom:4px; }}
+  p {{ color:#8b949e; font-size:13px; margin-bottom:14px; }}
+  .card {{ background:#161b22; border:1px solid #30363d; border-radius:10px; margin-bottom:14px; overflow:hidden; }}
+  .card.ok {{ border-color:#2ea043; }}
+  .head {{ display:flex; justify-content:space-between; gap:8px; padding:10px 12px; font-size:13px; flex-wrap:wrap; }}
+  .head span {{ color:#8b949e; }}
+  img {{ width:100%; display:block; background:#000; }}
+  .fail {{ padding:20px 12px; color:#f85149; font-size:13px; }}
+  .url {{ padding:6px 12px; font-size:11px; color:#8b949e; word-break:break-all; }}
+</style>
+</head>
+<body>
+  <h1>Prueba de cámaras ({ahora})</h1>
+  <p>Revisa cuáles están activas y apuntan de El Paso hacia Juárez (norte → sur).</p>
+  {''.join(tarjetas)}
+</body>
+</html>
+"""
+(OUT_DIR / "galeria.html").write_text(galeria, encoding="utf-8")
+print("\nGalería generada en cams_test/galeria.html")
