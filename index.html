@@ -833,7 +833,7 @@
         if (actual >= prev && actual >= next) candidatos.push(puntos[i]);
       }
 
-      candidatos.sort((a, b) => b.minutos - a.minutos);
+      candidatos.sort((a, b) => (b.minutos - a.minutos) || (b.t - a.t));
       const top3 = [];
       const SEPARACION_MS = 60 * 60 * 1000;
 
@@ -841,7 +841,7 @@
         if (!top3.some(p => Math.abs(p.t - pico.t) < SEPARACION_MS)) top3.push(pico);
         if (top3.length === 3) break;
       }
-      return top3.sort((a, b) => a.t - b.t);
+      return top3;
     }
 
     function renderizarPicos(puenteClave) {
