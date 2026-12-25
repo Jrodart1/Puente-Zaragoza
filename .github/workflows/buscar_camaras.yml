@@ -2,6 +2,9 @@ name: Buscar camaras
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   buscar:
     runs-on: ubuntu-latest
@@ -10,5 +13,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Instalar ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: pip install requests
       - run: python buscar_camaras.py
+      - name: Guardar capturas de prueba
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cams_test
+          git diff --cached --quiet || (git commit -m "Prueba capturas camaras" && git pull --rebase --autostash origin main && git push)
