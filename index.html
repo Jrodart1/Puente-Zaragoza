@@ -259,6 +259,9 @@
       gap: 10px;
       margin-bottom: 14px;
     }
+    .regreso-resumen .res-card:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
     .res-card {
       background: #161b22;
       border: 1px solid #30363d;
@@ -798,6 +801,7 @@
       const etiquetas = base.map(r => (r.fecha || "").slice(5, 16).replace("-", "/").replace("T", " "));
       const serieZ = base.map(r => r.resumen_puentes?.zaragoza?.[cfg.key] ?? null);
       const serieL = base.map(r => r.resumen_puentes?.lerdo?.[cfg.key] ?? null);
+      const serieS = base.map(r => r.resumen_puentes?.santafe?.[cfg.key] ?? null);
 
       const ctx = document.getElementById("grafica-regreso").getContext("2d");
       if (chartRegreso) chartRegreso.destroy();
@@ -808,6 +812,7 @@
           datasets: [
             { label: "Zaragoza", data: serieZ, borderColor: "#2f81f7", backgroundColor: "#2f81f7", tension: 0.25, spanGaps: true, pointRadius: 2, borderWidth: 2 },
             { label: "Lerdo (Stanton)", data: serieL, borderColor: "#a371f7", backgroundColor: "#a371f7", tension: 0.25, spanGaps: true, pointRadius: 2, borderWidth: 2 },
+            { label: "Santa Fe", data: serieS, borderColor: "#f78166", backgroundColor: "#f78166", tension: 0.25, spanGaps: true, pointRadius: 2, borderWidth: 2 },
           ]
         },
         options: {
@@ -872,7 +877,7 @@
         // Tarjetas resumen por puente
         const res = ultimo.resumen_puentes;
         if (res) {
-          contRes.innerHTML = ["zaragoza", "lerdo"].map(k => {
+          contRes.innerHTML = ["zaragoza", "lerdo", "santafe"].map(k => {
             const p = res[k];
             if (!p) return "";
             const cls = claseEstado(p.estado);
