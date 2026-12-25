@@ -252,35 +252,52 @@
       line-height: 1.4;
     }
 
-    /* Pestaña El Paso -> Juárez */
+    /* Pestaña El Paso -> Juárez: 3 tarjetas compactas en la misma fila */
     .regreso-resumen {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
       margin-bottom: 14px;
-    }
-    .regreso-resumen .res-card:last-child:nth-child(odd) {
-      grid-column: 1 / -1;
     }
     .res-card {
       background: #161b22;
       border: 1px solid #30363d;
-      border-radius: 12px;
-      padding: 12px;
+      border-radius: 10px;
+      padding: 8px 5px;
+      text-align: center;
+      min-width: 0;
     }
+    .res-card.azul { border-color: #1f6feb; }
     .res-card.verde { border-color: #2ea043; }
     .res-card.amarillo { border-color: #9e6a03; }
     .res-card.rojo { border-color: #da3633; }
-    .res-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 6px;
+    .res-nombre {
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
     }
-    .res-nombre { font-size: 13px; font-weight: 700; color: #fff; }
-    .res-tiempo { font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 3px; }
-    .res-meta { font-size: 11px; color: #8b949e; line-height: 1.4; }
+    .res-card .cam-badge {
+      display: inline-block;
+      font-size: 9.5px;
+      padding: 2px 7px;
+      margin-bottom: 4px;
+    }
+    .res-tiempo {
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 2px;
+      white-space: nowrap;
+    }
+    .res-meta {
+      font-size: 9.5px;
+      color: #8b949e;
+      line-height: 1.3;
+    }
 
     .regreso-lista {
       display: grid;
@@ -322,9 +339,10 @@
       color: #c9d1d9;
       white-space: nowrap;
     }
-    .cam-badge.libre { background: #122d1b; color: #3fb950; border: 1px solid #2ea043; }
-    .cam-badge.moderada { background: #3d2e00; color: #f2cc60; border: 1px solid #9e6a03; }
-    .cam-badge.larga { background: #3c1618; color: #f85149; border: 1px solid #da3633; }
+    .cam-badge.despejado { background: #10253d; color: #58a6ff; border: 1px solid #1f6feb; }
+    .cam-badge.libre     { background: #122d1b; color: #3fb950; border: 1px solid #2ea043; }
+    .cam-badge.moderada  { background: #3d2e00; color: #f2cc60; border: 1px solid #9e6a03; }
+    .cam-badge.larga     { background: #3c1618; color: #f85149; border: 1px solid #da3633; }
     .cam-img {
       width: 100%;
       display: block;
@@ -431,8 +449,8 @@
     <div class="grafica-box" id="box-grafica-regreso" style="display:none;">
       <h2>Evolución de regreso (cada 15 min)</h2>
       <div class="rangos">
-        <button class="btn-reg-metrica active" data-metrica="carros">Carros</button>
-        <button class="btn-reg-metrica" data-metrica="espera">Espera est. (min)</button>
+        <button class="btn-reg-metrica" data-metrica="carros">Carros</button>
+        <button class="btn-reg-metrica active" data-metrica="espera">Espera est. (min)</button>
         <button class="btn-reg-metrica" data-metrica="mov">Movimiento (%)</button>
       </div>
       <div class="rangos">
@@ -465,7 +483,7 @@
     let subtituloRegreso = "Monitoreo norte a sur (cada 15 min)";
     let regresoCargado = false;
     let historialRegreso = [];
-    let metricaRegreso = "carros";
+    let metricaRegreso = "espera";
     let horasRegreso = 24;
     let chartRegreso = null;
 
@@ -480,6 +498,12 @@
       { clave: "santafe",  nombre: "Santa Fe", nombreLargo: "Puente Santa Fe (Paso del Norte)", color: "#f78166" },
       { clave: "stanton",  nombre: "Stanton",  nombreLargo: "Puente Stanton (Lerdo)", color: "#a371f7" },
     ];
+
+    const NOMBRES_CORTOS_REGRESO = {
+      zaragoza: "Zaragoza",
+      lerdo: "Lerdo",
+      santafe: "Santa Fe",
+    };
 
     function obtenerPuentesActivos() {
       if (carrilActual === "sentri") {
@@ -530,9 +554,10 @@
 
     function claseEstado(estado) {
       const s = (estado || "").toLowerCase();
-      if (s.includes("despejad") || s.includes("fluid") || s.includes("libre")) return { badge: "libre", card: "verde" };
+      if (s.includes("despejad")) return { badge: "despejado", card: "azul" };
+      if (s.includes("fluid") || s.includes("libre")) return { badge: "libre", card: "verde" };
       if (s.includes("lento") || s.includes("moderad") || s.includes("regular")) return { badge: "moderada", card: "amarillo" };
-      if (s.includes("detenid") || s.includes("larga") || s.includes("pesad")) return { badge: "larga", card: "rojo" };
+      if (s.includes("lleno") || s.includes("detenid") || s.includes("larga") || s.includes("pesad")) return { badge: "larga", card: "rojo" };
       return { badge: "", card: "" };
     }
 
@@ -797,6 +822,7 @@
         mov:    { key: "mov_pct", sufijo: "% mov." },
       };
       const cfg = campoMap[metricaRegreso];
+      const radioPunto = base.length === 1 ? 3 : 0;
 
       const etiquetas = base.map(r => (r.fecha || "").slice(5, 16).replace("-", "/").replace("T", " "));
       const serieZ = base.map(r => r.resumen_puentes?.zaragoza?.[cfg.key] ?? null);
@@ -810,9 +836,9 @@
         data: {
           labels: etiquetas,
           datasets: [
-            { label: "Zaragoza", data: serieZ, borderColor: "#2f81f7", backgroundColor: "#2f81f7", tension: 0.25, spanGaps: true, pointRadius: 2, borderWidth: 2 },
-            { label: "Lerdo (Stanton)", data: serieL, borderColor: "#a371f7", backgroundColor: "#a371f7", tension: 0.25, spanGaps: true, pointRadius: 2, borderWidth: 2 },
-            { label: "Santa Fe", data: serieS, borderColor: "#f78166", backgroundColor: "#f78166", tension: 0.25, spanGaps: true, pointRadius: 2, borderWidth: 2 },
+            { label: "Zaragoza", data: serieZ, borderColor: "#2f81f7", backgroundColor: "#2f81f7", tension: 0.25, spanGaps: true, pointRadius: radioPunto, pointHoverRadius: 4, borderWidth: 2 },
+            { label: "Lerdo", data: serieL, borderColor: "#a371f7", backgroundColor: "#a371f7", tension: 0.25, spanGaps: true, pointRadius: radioPunto, pointHoverRadius: 4, borderWidth: 2 },
+            { label: "Santa Fe", data: serieS, borderColor: "#f78166", backgroundColor: "#f78166", tension: 0.25, spanGaps: true, pointRadius: radioPunto, pointHoverRadius: 4, borderWidth: 2 },
           ]
         },
         options: {
@@ -874,23 +900,29 @@
         subtituloRegreso = `Regreso El Paso → Juárez (${historialRegreso.length} captura${historialRegreso.length === 1 ? "" : "s"} · ${haceCuanto(ultimo.fecha)})`;
         if (direccionActual === "regreso") document.getElementById("sub-registros").textContent = subtituloRegreso;
 
-        // Tarjetas resumen por puente
+        // 3 tarjetas compactas en la misma fila
         const res = ultimo.resumen_puentes;
         if (res) {
           contRes.innerHTML = ["zaragoza", "lerdo", "santafe"].map(k => {
             const p = res[k];
-            if (!p) return "";
+            if (!p) {
+              return `
+                <div class="res-card">
+                  <div class="res-nombre">${NOMBRES_CORTOS_REGRESO[k]}</div>
+                  <span class="cam-badge">Pendiente</span>
+                  <div class="res-tiempo">--</div>
+                  <div class="res-meta">Sin datos aún</div>
+                </div>`;
+            }
             const cls = claseEstado(p.estado);
             const carrosTxt = p.carros !== null && p.carros !== undefined ? `${p.carros} auto${p.carros === 1 ? "" : "s"}` : "--";
-            const movTxt = p.mov_pct !== null && p.mov_pct !== undefined ? `mov. ${p.mov_pct.toFixed(1)}%` : "sin mov.";
+            const movTxt = p.mov_pct !== null && p.mov_pct !== undefined ? `${p.mov_pct.toFixed(1)}%` : "--";
             return `
               <div class="res-card ${cls.card}">
-                <div class="res-top">
-                  <span class="res-nombre">${p.nombre}</span>
-                  <span class="cam-badge ${cls.badge}">${p.estado}</span>
-                </div>
+                <div class="res-nombre">${NOMBRES_CORTOS_REGRESO[k] || p.nombre}</div>
+                <span class="cam-badge ${cls.badge}">${p.estado}</span>
                 <div class="res-tiempo">${p.espera_rango || "--"}</div>
-                <div class="res-meta">${carrosTxt} visibles · ${movTxt}</div>
+                <div class="res-meta">${carrosTxt} · ${movTxt}</div>
               </div>`;
           }).join("");
         } else {
