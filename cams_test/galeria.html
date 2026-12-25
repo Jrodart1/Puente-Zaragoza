@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Prueba Cámaras</title>
+<style>
+  body { background:#0d1117; color:#e6edf3; font-family:sans-serif; padding:12px; max-width:760px; margin:0 auto; }
+  h1 { font-size:20px; margin-bottom:4px; }
+  p { color:#8b949e; font-size:13px; margin-bottom:14px; }
+  .card { background:#161b22; border:1px solid #30363d; border-radius:10px; margin-bottom:14px; overflow:hidden; }
+  .card.ok { border-color:#2ea043; }
+  .head { display:flex; justify-content:space-between; gap:8px; padding:10px 12px; font-size:13px; flex-wrap:wrap; }
+  .head span { color:#8b949e; }
+  img { width:100%; display:block; background:#000; }
+  .fail { padding:20px 12px; color:#f85149; font-size:13px; }
+  .url { padding:6px 12px; font-size:11px; color:#8b949e; word-break:break-all; }
+</style>
+</head>
+<body>
+  <h1>Prueba de cámaras (2026-12-25 04:05 UTC)</h1>
+  <p>Revisa cuáles están activas y apuntan de El Paso hacia Juárez (norte → sur).</p>
+  
+    <div class="card ok">
+      <div class="head"><strong>Zaragoza 1</strong><span>zaragoza_1 · 204 KB</span></div>
+      <img src="zaragoza_1.jpg?t=1798171512" alt="Zaragoza 1" />
+      <div class="url">https://zoocams.elpasozoo.org/BridgeZaragoza1.m3u8</div>
+    </div>
+    
+    <div class="card ok">
+      <div class="head"><strong>Zaragoza 2</strong><span>zaragoza_2 · 203 KB</span></div>
+      <img src="zaragoza_2.jpg?t=1798171512" alt="Zaragoza 2" />
+      <div class="url">https://zoocams.elpasozoo.org/BridgeZaragoza2.m3u8</div>
+    </div>
+    
+    <div class="card ok">
+      <div class="head"><strong>Zaragoza 3</strong><span>zaragoza_3 · 102 KB</span></div>
+      <img src="zaragoza_3.jpg?t=1798171512" alt="Zaragoza 3" />
+      <div class="url">https://zoocams.elpasozoo.org/BridgeZaragoza3.m3u8</div>
+    </div>
+    
+    <div class="card ok">
+      <div class="head"><strong>Paso del Norte 1</strong><span>pdn_1 · 94 KB</span></div>
+      <img src="pdn_1.jpg?t=1798171512" alt="Paso del Norte 1" />
+      <div class="url">https://zoocams.elpasozoo.org/bridgepdn1.m3u8</div>
+    </div>
+    
+    <div class="card ok">
+      <div class="head"><strong>Santa Fe 3</strong><span>santafe_3 · 105 KB</span></div>
+      <img src="santafe_3.jpg?t=1798171512" alt="Santa Fe 3" />
+      <div class="url">https://zoocams.elpasozoo.org/bridgesantafe3.m3u8</div>
+    </div>
+    
+    <div class="card ok">
+      <div class="head"><strong>Santa Fe 4</strong><span>santafe_4 · 73 KB</span></div>
+      <img src="santafe_4.jpg?t=1798171512" alt="Santa Fe 4" />
+      <div class="url">https://zoocams.elpasozoo.org/bridgesantafe4.m3u8</div>
+    </div>
+    
+    <div class="card bad">
+      <div class="head"><strong>Stanton 1</strong><span>stanton_1 · Error opening input files: Server returned 404 Not Found</span></div>
+      <div class="fail">No respondió: Error opening input files: Server returned 404 Not Found</div>
+      <div class="url">https://zoocams.elpasozoo.org/BridgeStanton1.m3u8</div>
+    </div>
+    
+    <div class="card ok">
+      <div class="head"><strong>Stanton 2</strong><span>stanton_2 · 511 KB</span></div>
+      <img src="stanton_2.jpg?t=1798171512" alt="Stanton 2" />
+      <div class="url">https://zoocams.elpasozoo.org/BridgeStanton2.m3u8</div>
+    </div>
+    
+    <div class="card ok">
+      <div class="head"><strong>Stanton 3</strong><span>stanton_3 · 176 KB</span></div>
+      <img src="stanton_3.jpg?t=1798171512" alt="Stanton 3" />
+      <div class="url">https://zoocams.elpasozoo.org/BridgeStanton3.m3u8</div>
+    </div>
+    
+</body>
+</html>
