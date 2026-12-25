@@ -56,8 +56,8 @@ CAMARAS = [
         "url": "https://zoocams.elpasozoo.org/BridgeZaragoza1.m3u8",
         "detalle": "Tráfico rumbo a Juárez",
         "roi": [
-            (0.49, 0.43), (0.59, 0.43), (0.49, 0.98),
-            (0.26, 0.98), (0.39, 0.62),
+            (0.55, 0.43), (0.63, 0.43),
+            (0.53, 0.98), (0.31, 0.98),
         ],
     },
     {
