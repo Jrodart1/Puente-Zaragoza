@@ -23,6 +23,39 @@
     h1 { font-size: 24px; color: #fff; margin-bottom: 2px; }
     .subtitulo { font-size: 13px; color: #8b949e; margin-bottom: 12px; }
 
+    /* Selector principal: dirección de cruce */
+    .dir-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 5px;
+      margin-bottom: 14px;
+    }
+    .dir-tab {
+      background: transparent;
+      border: none;
+      color: #8b949e;
+      padding: 10px 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .dir-tab.active {
+      background: #238636;
+      color: #fff;
+    }
+    .panel-dir {
+      display: none;
+    }
+    .panel-dir.active {
+      display: block;
+    }
+
     .disclaimer {
       background: #161b22;
       border: 1px solid #30363d;
@@ -148,6 +181,7 @@
       padding: 10px 12px;
       font-size: 13px;
       color: #8b949e;
+      line-height: 1.4;
     }
 
     /* Tabla semanal con barrita dinámica */
@@ -226,6 +260,78 @@
       line-height: 1.4;
     }
 
+    /* Pestaña El Paso -> Juárez */
+    .regreso-lista {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .regreso-card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .regreso-card h2 {
+      font-size: 15px;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .regreso-card p {
+      font-size: 13px;
+      color: #c9d1d9;
+      line-height: 1.45;
+    }
+    .cam-card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .cam-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-bottom: 1px solid #21262d;
+      gap: 8px;
+    }
+    .cam-nombre {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .cam-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #21262d;
+      color: #c9d1d9;
+      white-space: nowrap;
+    }
+    .cam-badge.libre { background: #122d1b; color: #3fb950; border: 1px solid #2ea043; }
+    .cam-badge.moderada { background: #3d2e00; color: #f2cc60; border: 1px solid #9e6a03; }
+    .cam-badge.larga { background: #3c1618; color: #f85149; border: 1px solid #da3633; }
+    .cam-img {
+      width: 100%;
+      display: block;
+      background: #0d1117;
+      min-height: 140px;
+      object-fit: cover;
+    }
+    .cam-meta {
+      padding: 9px 12px;
+      font-size: 12px;
+      color: #8b949e;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     footer {
       text-align: center;
       font-size: 12px;
@@ -241,55 +347,81 @@
   <h1>Monitor Puentes Juárez</h1>
   <div class="subtitulo" id="sub-registros">Cargando historial...</div>
 
-  <div class="disclaimer">
-    Datos tomados de CBP Border Wait Times (bwt.cbp.gov). Esta página <strong>no es un sitio oficial de CBP</strong> ni está afiliada o respaldada por U.S. Customs and Border Protection.
+  <div class="dir-tabs">
+    <button class="dir-tab active" data-dir="ida">Juárez → El Paso</button>
+    <button class="dir-tab" data-dir="regreso">El Paso → Juárez</button>
   </div>
 
-  <div id="aviso-cbp"></div>
+  <!-- ================= PESTAÑA 1: JUÁREZ -> EL PASO ================= -->
+  <div id="panel-ida" class="panel-dir active">
 
-  <div class="tabs">
-    <button class="tab active" data-carril="ready">Ready Lane</button>
-    <button class="tab" data-carril="sentri">SENTRI</button>
-    <button class="tab" data-carril="standard">Normal</button>
-    <button class="tab" data-carril="peatonal">A pie</button>
-  </div>
-
-  <div class="grid-puentes" id="grid-puentes"></div>
-
-  <div class="box-estado" id="box-estado">
-    <div class="titulo-estado" id="estado-titulo">Cargando...</div>
-    <div class="desc-estado" id="estado-desc">Consultando tiempos actuales.</div>
-  </div>
-
-  <select id="selector-puente"></select>
-
-  <div class="grafica-box">
-    <div class="rangos">
-      <button class="btn-rango active" data-horas="24">24 h</button>
-      <button class="btn-rango" data-horas="168">Última semana</button>
-      <button class="btn-rango" data-horas="1440">2 meses</button>
-      <button class="btn-rango" data-horas="2160">3 meses</button>
+    <div class="disclaimer">
+      Datos tomados de CBP Border Wait Times (bwt.cbp.gov). Esta página <strong>no es un sitio oficial de CBP</strong> ni está afiliada o respaldada por U.S. Customs and Border Protection.
     </div>
-    <canvas id="grafica"></canvas>
-    <div class="pie-grafica" id="pie-grafica"></div>
+
+    <div id="aviso-cbp"></div>
+
+    <div class="tabs">
+      <button class="tab active" data-carril="ready">Ready Lane</button>
+      <button class="tab" data-carril="sentri">SENTRI</button>
+      <button class="tab" data-carril="standard">Normal</button>
+      <button class="tab" data-carril="peatonal">A pie</button>
+    </div>
+
+    <div class="grid-puentes" id="grid-puentes"></div>
+
+    <div class="box-estado" id="box-estado">
+      <div class="titulo-estado" id="estado-titulo">Cargando...</div>
+      <div class="desc-estado" id="estado-desc">Consultando tiempos actuales.</div>
+    </div>
+
+    <select id="selector-puente"></select>
+
+    <div class="grafica-box">
+      <div class="rangos">
+        <button class="btn-rango active" data-horas="24">24 h</button>
+        <button class="btn-rango" data-horas="168">Última semana</button>
+        <button class="btn-rango" data-horas="1440">2 meses</button>
+        <button class="btn-rango" data-horas="2160">3 meses</button>
+      </div>
+      <canvas id="grafica"></canvas>
+      <div class="pie-grafica" id="pie-grafica"></div>
+    </div>
+
+    <div class="picos-box">
+      <h2>Top 3 picos de la fila (últimas 24 h)</h2>
+      <div id="lista-picos">
+        <div class="pico-vacio">Esperando registros de CBP para este puente/carril...</div>
+      </div>
+    </div>
+
+    <div class="semanal-box">
+      <h2>Resumen semanal histórico</h2>
+      <div id="contenedor-semanal">
+        <div class="pico-vacio">Esperando registros semanales para este puente/carril...</div>
+      </div>
+    </div>
+
   </div>
 
-  <div class="picos-box">
-    <h2>Top 3 picos de la fila (últimas 24 h)</h2>
-    <div id="lista-picos">
-      <div class="pico-vacio">Esperando registros de CBP para este puente/carril...</div>
-    </div>
-  </div>
+  <!-- ================= PESTAÑA 2: EL PASO -> JUÁREZ ================= -->
+  <div id="panel-regreso" class="panel-dir">
 
-  <div class="semanal-box">
-    <h2>Resumen semanal histórico</h2>
-    <div id="contenedor-semanal">
-      <div class="pico-vacio">Esperando registros semanales para este puente/carril...</div>
+    <div class="disclaimer">
+      Monitoreo de regreso basado en cámaras públicas del Fideicomiso de Puentes Fronterizos de Chihuahua (puentesfronterizos.gob.mx). Esta página <strong>no es un sitio oficial</strong> ni está afiliada a dicha entidad.
     </div>
+
+    <div class="regreso-card" id="estado-regreso-vacio">
+      <h2>🚧 Conectando cámaras de regreso</h2>
+      <p>Aquí se mostrarán las capturas y el estado estimado de la fila de <strong>El Paso hacia Juárez</strong> usando <code>regreso.json</code>, sin tocar tu historial actual de CBP.</p>
+    </div>
+
+    <div class="regreso-lista" id="lista-regreso"></div>
+
   </div>
 
   <footer>
-    Datos: CBP Border Wait Times · Hecho por Jrodart1 con apoyo de Gemini<br />
+    Datos: CBP Border Wait Times &amp; Puentes Fronterizos · Hecho por Jrodart1 con apoyo de Gemini<br />
     <a href="privacidad.html">Política de Privacidad</a>
   </footer>
 
@@ -299,6 +431,11 @@
         navigator.serviceWorker.register("sw.js").catch(() => {});
       });
     }
+
+    let direccionActual = "ida";
+    let subtituloIda = "Cargando historial...";
+    let subtituloRegreso = "Monitoreo norte a sur (en configuración)";
+    let regresoCargado = false;
 
     let historial = [];
     let carrilActual = "ready";
@@ -656,12 +793,105 @@
         const resp = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
         const data = await resp.json();
         historial = Array.isArray(data) ? data : [];
-        document.getElementById("sub-registros").textContent = `Historial de 3 meses (${historial.length} registros)`;
+        subtituloIda = `Historial de 3 meses (${historial.length} registros)`;
+        if (direccionActual === "ida") {
+          document.getElementById("sub-registros").textContent = subtituloIda;
+        }
         renderizar();
       } catch (e) {
-        document.getElementById("sub-registros").textContent = "Error al cargar data.json";
+        subtituloIda = "Error al cargar data.json";
+        if (direccionActual === "ida") {
+          document.getElementById("sub-registros").textContent = subtituloIda;
+        }
       }
     }
+
+    async function cargarRegreso() {
+      regresoCargado = true;
+      const vacio = document.getElementById("estado-regreso-vacio");
+      const lista = document.getElementById("lista-regreso");
+
+      try {
+        const resp = await fetch("regreso.json?t=" + Date.now(), { cache: "no-store" });
+        if (!resp.ok) {
+          subtituloRegreso = "Cámaras norte a sur (pendiente de conectar)";
+          if (direccionActual === "regreso") {
+            document.getElementById("sub-registros").textContent = subtituloRegreso;
+          }
+          return;
+        }
+
+        const data = await resp.json();
+        const registros = Array.isArray(data) ? data : [data];
+        const ultimo = registros[registros.length - 1];
+        const camaras = Array.isArray(ultimo?.camaras) ? ultimo.camaras : [];
+
+        if (!camaras.length) {
+          subtituloRegreso = "Cámaras norte a sur (sin lecturas aún)";
+          if (direccionActual === "regreso") {
+            document.getElementById("sub-registros").textContent = subtituloRegreso;
+          }
+          return;
+        }
+
+        vacio.style.display = "none";
+        subtituloRegreso = `Monitoreo de regreso (${registros.length} captura${registros.length === 1 ? "" : "s"})`;
+        if (direccionActual === "regreso") {
+          document.getElementById("sub-registros").textContent = subtituloRegreso;
+        }
+
+        lista.innerHTML = camaras.map(c => {
+          const estadoRaw = (c.estado || "Sin datos").toLowerCase();
+          let claseBadge = "";
+          if (estadoRaw.includes("libre") || estadoRaw.includes("fluid")) claseBadge = "libre";
+          else if (estadoRaw.includes("moderad") || estadoRaw.includes("regular")) claseBadge = "moderada";
+          else if (estadoRaw.includes("larga") || estadoRaw.includes("pesad")) claseBadge = "larga";
+
+          const imgHtml = c.imagen
+            ? `<img class="cam-img" src="${c.imagen}?t=${Date.now()}" alt="${c.nombre || "Cámara"}" loading="lazy" />`
+            : "";
+
+          return `
+            <div class="cam-card">
+              <div class="cam-header">
+                <span class="cam-nombre">${c.nombre || "Puente"}</span>
+                <span class="cam-badge ${claseBadge}">${c.estado || "Sin datos"}</span>
+              </div>
+              ${imgHtml}
+              <div class="cam-meta">
+                <span>${c.detalle || "Vista norte a sur"}</span>
+                <span>${ultimo.fecha ? haceCuanto(ultimo.fecha) : ""}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (e) {
+        subtituloRegreso = "Cámaras norte a sur (pendiente de conectar)";
+        if (direccionActual === "regreso") {
+          document.getElementById("sub-registros").textContent = subtituloRegreso;
+        }
+      }
+    }
+
+    document.querySelectorAll(".dir-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        direccionActual = btn.dataset.dir;
+        document.querySelectorAll(".dir-tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel-dir").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`panel-${direccionActual}`).classList.add("active");
+
+        document.getElementById("sub-registros").textContent =
+          direccionActual === "ida" ? subtituloIda : subtituloRegreso;
+
+        if (direccionActual === "ida" && chartInstance) {
+          chartInstance.resize();
+        }
+        if (direccionActual === "regreso" && !regresoCargado) {
+          cargarRegreso();
+        }
+      });
+    });
 
     document.querySelectorAll(".tab").forEach(btn => {
       btn.addEventListener("click", () => {
