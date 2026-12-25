@@ -1,7 +1,7 @@
 import html
 import re
 import subprocess
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 import requests
 import urllib3
@@ -20,92 +20,123 @@ HEADERS = {
 }
 
 CAMARAS_M3U8 = [
-    ("zaragoza_1", "Zaragoza 1 (m3u8)", "https://zoocams.elpasozoo.org/BridgeZaragoza1.m3u8"),
-    ("zaragoza_2", "Zaragoza 2 (m3u8)", "https://zoocams.elpasozoo.org/BridgeZaragoza2.m3u8"),
-    ("zaragoza_3", "Zaragoza 3 (m3u8)", "https://zoocams.elpasozoo.org/BridgeZaragoza3.m3u8"),
-    ("pdn_1",      "Paso del Norte 1 (m3u8)", "https://zoocams.elpasozoo.org/bridgepdn1.m3u8"),
-    ("santafe_3",  "Santa Fe 3 (m3u8)", "https://zoocams.elpasozoo.org/bridgesantafe3.m3u8"),
-    ("santafe_4",  "Santa Fe 4 (m3u8)", "https://zoocams.elpasozoo.org/bridgesantafe4.m3u8"),
-    ("stanton_1",  "Stanton 1 (m3u8)", "https://zoocams.elpasozoo.org/BridgeStanton1.m3u8"),
-    ("stanton_2",  "Stanton 2 (m3u8)", "https://zoocams.elpasozoo.org/BridgeStanton2.m3u8"),
-    ("stanton_3",  "Stanton 3 (m3u8)", "https://zoocams.elpasozoo.org/BridgeStanton3.m3u8"),
+    ("zaragoza_1", "Zaragoza 1", "https://zoocams.elpasozoo.org/BridgeZaragoza1.m3u8"),
+    ("zaragoza_2", "Zaragoza 2", "https://zoocams.elpasozoo.org/BridgeZaragoza2.m3u8"),
+    ("zaragoza_3", "Zaragoza 3", "https://zoocams.elpasozoo.org/BridgeZaragoza3.m3u8"),
+    ("pdn_1",      "Paso del Norte 1", "https://zoocams.elpasozoo.org/bridgepdn1.m3u8"),
+    ("santafe_3",  "Santa Fe 3", "https://zoocams.elpasozoo.org/bridgesantafe3.m3u8"),
+    ("santafe_4",  "Santa Fe 4", "https://zoocams.elpasozoo.org/bridgesantafe4.m3u8"),
+    ("stanton_1",  "Stanton 1", "https://zoocams.elpasozoo.org/BridgeStanton1.m3u8"),
+    ("stanton_2",  "Stanton 2", "https://zoocams.elpasozoo.org/BridgeStanton2.m3u8"),
+    ("stanton_3",  "Stanton 3", "https://zoocams.elpasozoo.org/BridgeStanton3.m3u8"),
 ]
 
-CAMARAS_JPG = [
-    ("ep_zbc02", "El Paso Zaragoza zbc02 (JPG)", "http://zbc02.elpasotexas.gov/axis-cgi/jpg/image.cgi?resolution=4CIF"),
-    ("ep_pdnc02", "El Paso PDN pdnc02 (JPG)", "http://pdnc02.elpasotexas.gov/axis-cgi/jpg/image.cgi?resolution=4CIF"),
+CAMSTREAMER_EXTRA = [
+    "https://camstreamer.com/embed/VGvwCDk2Q3llvv72dI1eSvdoBOiZZ7jnQgV1zvN7",
+    "https://camstreamer.com/embed/pgoN0P9OWpB4C7mWffML3EraMCfHKjDnRGwjQO0p",
+    "https://camstreamer.com/embed/uixDU3cVNl3OkKDDdEqOIkoiuBMeD2mSznGq0wUu",
 ]
 
-# 1) Revisar camaras-en-vivo.php por si trae más cámaras (ej. Puente Libre) o etiquetas
-print("=== Revisando camaras-en-vivo.php ===")
+
+def limpiar_texto(fragmento):
+    sin_tags = re.sub(r"<[^>]+>", " ", fragmento)
+    sin_espacios = re.sub(r"\s+", " ", html.unescape(sin_tags)).strip()
+    return sin_espacios[-120:]
+
+
+# 1) Etiquetas de cada cámara en camaras-en-vivo.php
+print("=== Etiquetas en camaras-en-vivo.php ===")
 try:
-    r = requests.get("https://www.puentesfronterizos.gob.mx/camaras-en-vivo.php", headers=HEADERS, timeout=20, verify=False)
-    print("STATUS:", r.status_code, "| LEN:", len(r.text))
-    extras = sorted(set(re.findall(
-        r'https?://[^\s"\'<>\\]*(?:m3u8|axis-cgi|image\.cgi|camstreamer|youtube\.com/embed)[^\s"\'<>\\]*',
-        r.text, re.IGNORECASE
-    )))
-    print(f"Enlaces encontrados en camaras-en-vivo.php ({len(extras)}):")
-    for e in extras[:40]:
-        print("  ", e)
+    r = requests.get(
+        "https://www.puentesfronterizos.gob.mx/camaras-en-vivo.php",
+        headers=HEADERS,
+        timeout=20,
+        verify=False,
+    )
+    pag = r.text
+    patron = r"https?://(?:zoocams\.elpasozoo\.org/[^\s\"'<>]+\.m3u8|camstreamer\.com/embed/[A-Za-z0-9]+|www\.youtube\.com/embed/[A-Za-z0-9_-]+)"
+    vistos = set()
+    for m in re.finditer(patron, pag, re.IGNORECASE):
+        url = m.group(0)
+        if url in vistos:
+            continue
+        vistos.add(url)
+        contexto = limpiar_texto(pag[max(0, m.start() - 250):m.start()])
+        print(f"  {url}\n    <- {contexto}")
 except Exception as e:
-    print("ERROR camaras-en-vivo:", e)
+    print("ERROR leyendo camaras-en-vivo.php:", e)
 
-# 2) Probar fotos directas de El Paso (Axis CGI)
-resultados = []
-print("\n=== Capturando JPG directos ===")
-for clave, nombre, url in CAMARAS_JPG:
-    destino = OUT_DIR / f"{clave}.jpg"
+# 2) Revisar si los 3 camstreamer extra exponen imagen o .m3u8
+print("\n=== Revisando 3 camstreamer extra ===")
+for url in CAMSTREAMER_EXTRA:
     try:
-        r = requests.get(url, headers=HEADERS, timeout=15)
-        ctype = r.headers.get("Content-Type", "")
-        if r.status_code == 200 and "image" in ctype.lower() and len(r.content) > 2000:
-            destino.write_bytes(r.content)
-            print(f"[OK] {clave}: {len(r.content)} bytes ({ctype})")
-            resultados.append((clave, nombre, url, True, f"{len(r.content)//1024} KB"))
-        else:
-            print(f"[FAIL] {clave}: HTTP {r.status_code} | {ctype} | {len(r.content)} bytes")
-            resultados.append((clave, nombre, url, False, f"HTTP {r.status_code}"))
+        rc = requests.get(url, headers=HEADERS, timeout=12)
+        titulo = re.findall(r"<title[^>]*>(.*?)</title>", rc.text, re.IGNORECASE | re.DOTALL)
+        titulo_txt = re.sub(r"\s+", " ", html.unescape(titulo[0])).strip() if titulo else "sin título"
+        media = sorted(set(re.findall(
+            r"https?://[^\s\"'<>\\]+\.(?:m3u8|jpg|jpeg|png|webp)[^\s\"'<>\\]*",
+            rc.text,
+            re.IGNORECASE,
+        )))
+        print(f"  {url} -> HTTP {rc.status_code} | {titulo_txt} | media: {len(media)}")
+        for item in media[:5]:
+            print(f"     {item}")
     except Exception as e:
-        print(f"[ERROR] {clave}: {e}")
-        resultados.append((clave, nombre, url, False, str(e)[:80]))
+        print(f"  {url} -> ERROR: {e}")
 
-# 3) Probar 1 frame de cada stream .m3u8 con ffmpeg
+# 3) Capturar 1 frame de cada stream .m3u8 con ffmpeg
 print("\n=== Capturando frames HLS (.m3u8) ===")
+resultados = []
 for clave, nombre, url in CAMARAS_M3U8:
     destino = OUT_DIR / f"{clave}.jpg"
-    cmd = [
-        "ffmpeg", "-y", "-nostdin", "-loglevel", "error",
-        "-user_agent", HEADERS["User-Agent"],
-        "-headers", "Referer: https://puentesfronterizos.gob.mx/\r\n",
-        "-i", url,
-        "-frames:v", "1",
-        "-q:v", "3",
-        str(destino),
+    intentos = [
+        [
+            "ffmpeg", "-y", "-nostdin", "-loglevel", "error",
+            "-user_agent", HEADERS["User-Agent"],
+            "-headers", "Referer: https://puentesfronterizos.gob.mx/\r\n",
+            "-i", url,
+            "-frames:v", "1", "-q:v", "3",
+            str(destino),
+        ],
+        [
+            "ffmpeg", "-y", "-nostdin", "-loglevel", "error",
+            "-i", url,
+            "-frames:v", "1", "-q:v", "3",
+            str(destino),
+        ],
     ]
-    try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
-        if proc.returncode == 0 and destino.exists() and destino.stat().st_size > 2000:
-            kb = destino.stat().st_size // 1024
-            print(f"[OK] {clave}: {kb} KB")
-            resultados.append((clave, nombre, url, True, f"{kb} KB"))
-        else:
-            err = (proc.stderr or "Sin salida").strip().splitlines()[-1][:100] if proc.stderr else f"code {proc.returncode}"
-            print(f"[FAIL] {clave}: {err}")
-            resultados.append((clave, nombre, url, False, err))
-    except subprocess.TimeoutExpired:
-        print(f"[TIMEOUT] {clave}")
-        resultados.append((clave, nombre, url, False, "Timeout (>25s)"))
-    except Exception as e:
-        print(f"[ERROR] {clave}: {e}")
-        resultados.append((clave, nombre, url, False, str(e)[:80]))
 
-# 4) Generar galería HTML temporal para verlas todas juntas desde el cel
-ahora = datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+    ok = False
+    detalle = ""
+    for cmd in intentos:
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
+            if proc.returncode == 0 and destino.exists() and destino.stat().st_size > 2000:
+                kb = destino.stat().st_size // 1024
+                print(f"[OK] {clave}: {kb} KB")
+                ok = True
+                detalle = f"{kb} KB"
+                break
+            lineas = (proc.stderr or "").strip().splitlines()
+            detalle = lineas[-1][:110] if lineas else f"code {proc.returncode}"
+        except subprocess.TimeoutExpired:
+            detalle = "Timeout (>25s)"
+        except Exception as e:
+            detalle = str(e)[:110]
+
+    if not ok:
+        print(f"[FAIL] {clave}: {detalle}")
+    resultados.append((clave, nombre, url, ok, detalle))
+
+# 4) Generar galería HTML temporal
+ahora_dt = datetime.now(timezone.utc)
+ahora = ahora_dt.strftime("%Y-%m-%d %H:%M UTC")
+ts = int(ahora_dt.timestamp())
+
 tarjetas = []
 for clave, nombre, url, ok, info in resultados:
     cuerpo = (
-        f'<img src="{clave}.jpg?t={int(datetime.utcnow().timestamp())}" alt="{html.escape(nombre)}" />'
+        f'<img src="{clave}.jpg?t={ts}" alt="{html.escape(nombre)}" />'
         if ok else f'<div class="fail">No respondió: {html.escape(info)}</div>'
     )
     tarjetas.append(f"""
