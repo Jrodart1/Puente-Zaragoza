@@ -1233,6 +1233,25 @@
         for (const p of puentesActivos) series[p.clave].push(obtenerMinutos(reg, p.clave, carrilActual));
       }
 
+      // Escala Y fija por carril, con ajuste automático solo si un día rebasa el tope
+      const escalaBase = (carrilActual === "sentri" || carrilActual === "peatonal")
+        ? { max: 60, step: 10 }
+        : { max: 120, step: 20 };
+
+      let maxDato = 0;
+      for (const p of puentesActivos) {
+        for (const v of series[p.clave]) {
+          if (v !== null && v > maxDato) maxDato = v;
+        }
+      }
+      let yMax = escalaBase.max;
+      let yStep = escalaBase.step;
+      if (maxDato > escalaBase.max) {
+        const salto = maxDato > 120 ? 30 : 20;
+        yMax = Math.ceil(maxDato / salto) * salto;
+        yStep = salto;
+      }
+
       const datasets = puentesActivos.map(p => ({
         label: p.nombre,
         data: series[p.clave],
@@ -1242,8 +1261,8 @@
         spanGaps: true,
         pointRadius: 0,
         pointHoverRadius: 4,
-        borderWidth: 2,
-        segment: { borderDash: ctx => (ctx.p0.skip || ctx.p1.skip) ? [6, 6] : undefined }
+        borderWidth: 1.3,
+        segment: { borderDash: ctx => (ctx.p0.skip || ctx.p1.skip) ? [5, 5] : undefined }
       }));
 
       const ctx = document.getElementById("grafica").getContext("2d");
@@ -1254,7 +1273,16 @@
         options: {
           responsive: true,
           interaction: { mode: "index", intersect: false },
-          plugins: { legend: { labels: { color: "#c9d1d9", boxWidth: 12, font: { size: 12 } } } },
+          plugins: {
+            legend: { labels: { color: "#c9d1d9", boxWidth: 12, font: { size: 12 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ctx.parsed.y === null || ctx.parsed.y === undefined
+                  ? `${ctx.dataset.label}: sin datos`
+                  : `${ctx.dataset.label}: ${ctx.parsed.y} min`
+              }
+            }
+          },
           scales: {
             x: {
               ticks: {
@@ -1267,22 +1295,44 @@
               },
               grid: {
                 display: true,
-                color: "rgba(139, 148, 158, 0.26)",
-                lineWidth: 1,
+                color: "rgba(139, 148, 158, 0.22)",
+                lineWidth: 0.75,
                 drawOnChartArea: true,
                 drawTicks: true,
-                tickColor: "rgba(139, 148, 158, 0.40)",
+                tickColor: "rgba(139, 148, 158, 0.38)",
                 tickLength: 6
               },
               border: {
                 display: true,
-                color: "#30363d"
+                color: "#30363d",
+                width: 1
               }
             },
             y: {
-              beginAtZero: true,
-              ticks: { color: "#8b949e" },
-              grid: { color: "#21262d" }
+              min: 0,
+              max: yMax,
+              title: {
+                display: true,
+                text: "Minutos",
+                color: "#8b949e",
+                font: { size: 11, weight: "600" },
+                padding: { bottom: 4 }
+              },
+              ticks: {
+                color: "#8b949e",
+                stepSize: yStep,
+                font: { size: 10 },
+                padding: 4
+              },
+              grid: {
+                color: "rgba(139, 148, 158, 0.14)",
+                lineWidth: 0.75
+              },
+              border: {
+                display: true,
+                color: "#30363d",
+                width: 1
+              }
             }
           }
         }
@@ -1307,9 +1357,9 @@
       const base = filtrados.length ? filtrados : conResumen.slice(-24);
 
       const campoMap = {
-        carros: { key: "carros", sufijo: "autos" },
-        espera: { key: "espera_est_min", sufijo: "min est." },
-        mov:    { key: "mov_pct", sufijo: "% mov." },
+        carros: { key: "carros", sufijo: "autos", eje: "Autos" },
+        espera: { key: "espera_est_min", sufijo: "min", eje: "Minutos" },
+        mov:    { key: "mov_pct", sufijo: "% mov.", eje: "Movimiento (%)" },
       };
       const cfg = campoMap[metricaRegreso];
       const radioPunto = base.length === 1 ? 3 : 0;
@@ -1319,6 +1369,28 @@
       const serieL = base.map(r => r.resumen_puentes?.lerdo?.[cfg.key] ?? null);
       const serieS = base.map(r => r.resumen_puentes?.santafe?.[cfg.key] ?? null);
 
+      const yConfig = {
+        min: 0,
+        title: {
+          display: true,
+          text: cfg.eje,
+          color: "#8b949e",
+          font: { size: 11, weight: "600" },
+          padding: { bottom: 4 }
+        },
+        ticks: { color: "#8b949e", font: { size: 10 }, padding: 4 },
+        grid: { color: "rgba(139, 148, 158, 0.14)", lineWidth: 0.75 },
+        border: { display: true, color: "#30363d", width: 1 }
+      };
+      if (metricaRegreso === "espera") {
+        let maxReg = 0;
+        for (const v of [...serieZ, ...serieL, ...serieS]) {
+          if (v !== null && !isNaN(v) && v > maxReg) maxReg = v;
+        }
+        yConfig.max = maxReg > 80 ? Math.ceil(maxReg / 20) * 20 : 80;
+        yConfig.ticks.stepSize = 20;
+      }
+
       const ctx = document.getElementById("grafica-regreso").getContext("2d");
       if (chartRegreso) chartRegreso.destroy();
       chartRegreso = new Chart(ctx, {
@@ -1326,18 +1398,46 @@
         data: {
           labels: etiquetas,
           datasets: [
-            { label: "Zaragoza", data: serieZ, borderColor: "#2f81f7", backgroundColor: "#2f81f7", tension: 0.25, spanGaps: true, pointRadius: radioPunto, pointHoverRadius: 4, borderWidth: 2 },
-            { label: "Lerdo", data: serieL, borderColor: "#a371f7", backgroundColor: "#a371f7", tension: 0.25, spanGaps: true, pointRadius: radioPunto, pointHoverRadius: 4, borderWidth: 2 },
-            { label: "Santa Fe", data: serieS, borderColor: "#f78166", backgroundColor: "#f78166", tension: 0.25, spanGaps: true, pointRadius: radioPunto, pointHoverRadius: 4, borderWidth: 2 },
+            { label: "Zaragoza", data: serieZ, borderColor: "#2f81f7", backgroundColor: "#2f81f7", tension: 0.25, spanGaps: true, pointRadius: radioPunto, pointHoverRadius: 4, borderWidth: 1.3 },
+            { label: "Lerdo", data: serieL, borderColor: "#a371f7", backgroundColor: "#a371f7", tension: 0.25, spanGaps: true, pointRadius: radioPunto, pointHoverRadius: 4, borderWidth: 1.3 },
+            { label: "Santa Fe", data: serieS, borderColor: "#f78166", backgroundColor: "#f78166", tension: 0.25, spanGaps: true, pointRadius: radioPunto, pointHoverRadius: 4, borderWidth: 1.3 },
           ]
         },
         options: {
           responsive: true,
           interaction: { mode: "index", intersect: false },
-          plugins: { legend: { labels: { color: "#c9d1d9", boxWidth: 12, font: { size: 12 } } } },
+          plugins: {
+            legend: { labels: { color: "#c9d1d9", boxWidth: 12, font: { size: 12 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ctx.parsed.y === null || ctx.parsed.y === undefined
+                  ? `${ctx.dataset.label}: sin datos`
+                  : `${ctx.dataset.label}: ${ctx.parsed.y} ${cfg.sufijo}`
+              }
+            }
+          },
           scales: {
-            x: { ticks: { color: "#8b949e", maxTicksLimit: 8, maxRotation: 90, minRotation: 90, font: { size: 10 } }, grid: { color: "#21262d" } },
-            y: { beginAtZero: true, ticks: { color: "#8b949e" }, grid: { color: "#21262d" } }
+            x: {
+              ticks: {
+                color: "#8b949e",
+                maxTicksLimit: 8,
+                maxRotation: 90,
+                minRotation: 90,
+                font: { size: 10 },
+                padding: 4
+              },
+              grid: {
+                display: true,
+                color: "rgba(139, 148, 158, 0.22)",
+                lineWidth: 0.75,
+                drawOnChartArea: true,
+                drawTicks: true,
+                tickColor: "rgba(139, 148, 158, 0.38)",
+                tickLength: 6
+              },
+              border: { display: true, color: "#30363d", width: 1 }
+            },
+            y: yConfig
           }
         }
       });
