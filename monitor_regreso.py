@@ -17,6 +17,7 @@ JSON_PATH = Path("regreso.json")
 MAX_REGISTROS = 672  # 7 días completos con capturas cada 15 min
 MAX_ANCHO_IMG = 854
 JPEG_QUALITY = 72
+MOSTRAR_EXCLUSIONES = False  # Cambia a True solo si quieres ver en rojo las zonas excluidas
 
 # Prioriza yolov8s (mejor recall en camionetas/pickups y autos lejanos) con respaldo a yolov8n
 MODEL_S_PATH = Path.home() / ".cache" / "yolo" / "yolov8s.pt"
@@ -70,6 +71,10 @@ CAMARAS = [
         "roi": [
             (0.55, 0.43), (0.63, 0.43),
             (0.53, 0.98), (0.31, 0.98),
+        ],
+        # Zonas fijas (x1, y1, x2, y2) en porcentajes donde se ignora la detección
+        "excluir": [
+            (0.49, 0.39, 0.565, 0.545),  # División amarilla con malla
         ],
     },
     {
@@ -144,6 +149,18 @@ def cargar_modelo():
 def roi_a_poligono(roi_norm, w, h):
     pts = np.array([[int(x * w), int(y * h)] for x, y in roi_norm], dtype=np.int32)
     return pts.reshape((-1, 1, 2))
+
+
+def en_zona_excluida(excluir_norm, x1, y1, x2, y2, w, h):
+    """Ignora detecciones cuyo centro geométrico caiga dentro de una zona fija excluida."""
+    if not excluir_norm:
+        return False
+    cx = ((x1 + x2) / 2.0) / w
+    cy = ((y1 + y2) / 2.0) / h
+    for ex1, ey1, ex2, ey2 in excluir_norm:
+        if ex1 <= cx <= ex2 and ey1 <= cy <= ey2:
+            return True
+    return False
 
 
 def caja_en_roi(poly, mask_roi, x1, y1, x2, y2, w, h, margen_px):
@@ -292,9 +309,9 @@ def calcular_movimiento(frames, roi_norm):
     return round(sum(porcentajes) / len(porcentajes), 2)
 
 
-def detectar_vehiculos(model, frame, roi_norm):
+def detectar_vehiculos(model, frame, roi_norm, excluir_norm=None):
     if model is None:
-        return None, [], {}
+        return None, [], {}, 0
 
     h, w = frame.shape[:2]
     poly = roi_a_poligono(roi_norm, w, h)
@@ -305,6 +322,7 @@ def detectar_vehiculos(model, frame, roi_norm):
 
     cajas = []
     conteo_clases = {}
+    excluidos = 0
 
     res = model.predict(
         source=frame,
@@ -329,11 +347,14 @@ def detectar_vehiculos(model, frame, roi_norm):
                 continue
 
             if caja_en_roi(poly, mask_roi, x1, y1, x2, y2, w, h, margen_px):
+                if en_zona_excluida(excluir_norm, x1, y1, x2, y2, w, h):
+                    excluidos += 1
+                    continue
                 cajas.append((int(x1), int(y1), int(x2), int(y2), conf))
                 nombre_cls = NOMBRES_CLASE.get(cls_id, str(cls_id))
                 conteo_clases[nombre_cls] = conteo_clases.get(nombre_cls, 0) + 1
 
-    return len(cajas), cajas, conteo_clases
+    return len(cajas), cajas, conteo_clases, excluidos
 
 
 def clasificar_camara(carros, mov_pct):
@@ -356,7 +377,7 @@ def clasificar_camara(carros, mov_pct):
     return "Lleno" if carros >= 4 else "Lento"
 
 
-def anotar_y_guardar(frame, roi_norm, cajas, carros, mov_pct, estado, destino: Path):
+def anotar_y_guardar(frame, roi_norm, cajas, carros, mov_pct, estado, destino: Path, excluir_norm=None):
     vis = frame.copy()
     h, w = vis.shape[:2]
     poly = roi_a_poligono(roi_norm, w, h)
@@ -366,6 +387,16 @@ def anotar_y_guardar(frame, roi_norm, cajas, carros, mov_pct, estado, destino: P
     overlay = vis.copy()
     cv2.polylines(overlay, [poly], isClosed=True, color=(80, 185, 63), thickness=max(2, w // 450))
     cv2.addWeighted(overlay, 0.72, vis, 0.28, 0, vis)
+
+    if MOSTRAR_EXCLUSIONES and excluir_norm:
+        for ex1, ey1, ex2, ey2 in excluir_norm:
+            cv2.rectangle(
+                vis,
+                (int(ex1 * w), int(ey1 * h)),
+                (int(ex2 * w), int(ey2 * h)),
+                (73, 81, 248),
+                max(1, w // 600),
+            )
 
     for x1, y1, x2, y2, _ in cajas:
         cv2.rectangle(vis, (x1, y1), (x2, y2), (80, 185, 63), max(2, w // 500))
@@ -479,20 +510,26 @@ def main():
     for cam in CAMARAS:
         clave = cam["clave"]
         destino = OUT_DIR / f"{clave}.jpg"
+        excluir_norm = cam.get("excluir")
         frames, err = capturar_frames_clip(cam["url"], segundos=7)
 
         if frames:
             ultimo = frames[-1]
             mov_pct = calcular_movimiento(frames, cam["roi"])
-            carros, cajas, conteo_clases = detectar_vehiculos(model, ultimo, cam["roi"])
+            carros, cajas, conteo_clases, excluidos = detectar_vehiculos(
+                model, ultimo, cam["roi"], excluir_norm=excluir_norm
+            )
             estado = clasificar_camara(carros, mov_pct)
-            kb = anotar_y_guardar(ultimo, cam["roi"], cajas, carros, mov_pct, estado, destino)
+            kb = anotar_y_guardar(
+                ultimo, cam["roi"], cajas, carros, mov_pct, estado, destino, excluir_norm=excluir_norm
+            )
 
             txt_clases = (
                 " (" + ", ".join(f"{k}:{v}" for k, v in conteo_clases.items()) + ")"
                 if conteo_clases else ""
             )
-            print(f"[OK] {clave}: {estado} | carros={carros}{txt_clases} | mov={mov_pct}% | {kb} KB ({len(frames)} frames)")
+            txt_excl = f" | excl={excluidos}" if excluidos else ""
+            print(f"[OK] {clave}: {estado} | carros={carros}{txt_clases}{txt_excl} | mov={mov_pct}% | {kb} KB ({len(frames)} frames)")
             camaras_salida.append({
                 "clave": clave,
                 "puente": cam["puente"],
