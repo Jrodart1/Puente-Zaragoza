@@ -34912,5 +34912,118 @@
         }
       }
     }
+  },
+  {
+    "fecha": "2026-12-26T00:30-07:00",
+    "puentes": {
+      "santafe": {
+        "standard": {
+          "minutos": 75,
+          "estado": "delay"
+        },
+        "ready": {
+          "minutos": 73,
+          "estado": "delay"
+        },
+        "sentri": {
+          "minutos": null,
+          "estado": "N/A"
+        },
+        "peatonal": {
+          "minutos": 8,
+          "estado": "no delay"
+        }
+      },
+      "libre": {
+        "standard": {
+          "minutos": null,
+          "estado": "Cerrado"
+        },
+        "ready": {
+          "minutos": 75,
+          "estado": "delay"
+        },
+        "sentri": {
+          "minutos": null,
+          "estado": "No aplica"
+        },
+        "peatonal": {
+          "minutos": 1,
+          "estado": "no delay"
+        }
+      },
+      "stanton": {
+        "standard": {
+          "minutos": null,
+          "estado": "Update Pending"
+        },
+        "ready": {
+          "minutos": null,
+          "estado": "Update Pending"
+        },
+        "sentri": {
+          "minutos": null,
+          "estado": "Update Pending"
+        },
+        "peatonal": {
+          "minutos": null,
+          "estado": "Update Pending"
+        }
+      },
+      "zaragoza": {
+        "standard": {
+          "minutos": null,
+          "estado": "Cerrado"
+        },
+        "ready": {
+          "minutos": 55,
+          "estado": "delay"
+        },
+        "sentri": {
+          "minutos": 15,
+          "estado": "delay"
+        },
+        "peatonal": {
+          "minutos": 5,
+          "estado": "no delay"
+        }
+      },
+      "tornillo": {
+        "standard": {
+          "minutos": null,
+          "estado": "Update Pending"
+        },
+        "ready": {
+          "minutos": null,
+          "estado": "Update Pending"
+        },
+        "sentri": {
+          "minutos": null,
+          "estado": "Update Pending"
+        },
+        "peatonal": {
+          "minutos": null,
+          "estado": "Update Pending"
+        }
+      },
+      "santateresa": {
+        "standard": {
+          "minutos": null,
+          "estado": "Update Pending"
+        },
+        "ready": {
+          "minutos": null,
+          "estado": "Update Pending"
+        },
+        "sentri": {
+          "minutos": null,
+          "estado": "Update Pending"
+        },
+        "peatonal": {
+          "minutos": null,
+          "estado": "Update Pending"
+        }
+      }
+    }
   }
 ]
