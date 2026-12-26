@@ -154,20 +154,28 @@
       margin-top: auto;
       padding-top: 5px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 9.5px;
-      line-height: 1.35;
-      text-align: center;
-      white-space: nowrap;
+      font-size: 9.2px;
+      line-height: 1.4;
+      width: 100%;
+    }
+    .ch-grid {
+      max-width: 112px;
+      margin: 0 auto;
     }
     .ch-linea {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 3px;
       white-space: nowrap;
       overflow: hidden;
-      text-overflow: ellipsis;
     }
-    .ch-lbl { color: #8b949e; font-weight: 600; }
-    .ch-lbl.mejor { color: #3fb950; }
+    .ch-lbl { color: #8b949e; font-weight: 600; flex-shrink: 0; }
+    .ch-lbl.m1 { color: #3fb950; }
+    .ch-lbl.m2 { color: #58a6ff; }
+    .ch-lbl.m3 { color: #e3b341; }
     .ch-lbl.peor { color: #f78166; }
-    .ch-val { color: #e6edf3; font-weight: 600; }
+    .ch-val { color: #e6edf3; font-weight: 600; text-align: right; }
     .ch-val.ch-vacio { color: #8b949e; font-weight: 400; }
 
     .box-estado {
@@ -677,7 +685,12 @@
       return s.length % 2 === 0 ? (s[mid - 1] + s[mid]) / 2 : s[mid];
     }
 
-    function calcularMejorPeorSemana(puenteClave, carrilClave) {
+    function diffHoraCircular(a, b) {
+      const d = Math.abs(a - b) % 24;
+      return Math.min(d, 24 - d);
+    }
+
+    function calcularRankingHorasSemana(puenteClave, carrilClave) {
       const limiteMs = Date.now() - 7 * 24 * 3600000;
       const porHora = {};
 
@@ -700,9 +713,9 @@
 
       if (!todasHoras.length) return null;
 
-      // Si ya hay varias horas con 2+ lecturas, ignora horas sueltas con un solo dato
+      // Si ya hay suficientes horas con 2+ lecturas, ignora horas sueltas con un solo dato
       const conMultiples = todasHoras.filter(x => x.n >= 2);
-      const base = conMultiples.length >= 2 ? conMultiples : todasHoras;
+      const base = conMultiples.length >= 4 ? conMultiples : todasHoras;
 
       if (base.length < 2) {
         return { estable: true, prom: Math.round(base[0].prom) };
@@ -711,17 +724,49 @@
       const porMejor = [...base].sort((a, b) => (a.prom - b.prom) || (b.n - a.n) || (a.hora - b.hora));
       const porPeor = [...base].sort((a, b) => (b.prom - a.prom) || (b.n - a.n) || (a.hora - b.hora));
 
-      const mejor = porMejor[0];
+      const m1 = porMejor[0];
       const peor = porPeor[0];
 
-      if (Math.abs(peor.prom - mejor.prom) < 0.5) {
-        return { estable: true, prom: Math.round(mejor.prom) };
+      if (Math.abs(peor.prom - m1.prom) < 0.5) {
+        return { estable: true, prom: Math.round(m1.prom) };
       }
+
+      // Mejor 2 y Mejor 3: prioriza horario despierto (6 a.m. - 10 p.m.) y horas separadas
+      const esDespierto = (h) => h >= 6 && h <= 22;
+      const elegirSiguiente = (elegidas, minDist) => {
+        const pasos = [
+          (x) => esDespierto(x.hora) && x.prom < peor.prom && elegidas.every(e => diffHoraCircular(x.hora, e.hora) >= minDist),
+          (x) => esDespierto(x.hora) && elegidas.every(e => diffHoraCircular(x.hora, e.hora) >= minDist),
+          (x) => x.prom < peor.prom && elegidas.every(e => diffHoraCircular(x.hora, e.hora) >= minDist),
+          (x) => elegidas.every(e => diffHoraCircular(x.hora, e.hora) >= minDist),
+        ];
+        for (const fn of pasos) {
+          const hit = porMejor.find(x => x.hora !== peor.hora && !elegidas.some(e => e.hora === x.hora) && fn(x));
+          if (hit) return hit;
+        }
+        return null;
+      };
+
+      const elegidas = [m1];
+      let m2 = elegirSiguiente(elegidas, 3) || elegirSiguiente(elegidas, 2) || elegirSiguiente(elegidas, 1);
+      if (m2) elegidas.push(m2);
+      let m3 = m2 ? (elegirSiguiente(elegidas, 3) || elegirSiguiente(elegidas, 2) || elegirSiguiente(elegidas, 1)) : null;
+
+      // Ordena Mejor 2 y Mejor 3 por menor promedio para mantener consistente el ranking
+      if (m2 && m3 && m3.prom < m2.prom) {
+        const tmp = m2;
+        m2 = m3;
+        m3 = tmp;
+      }
+
+      const fmt = (obj) => obj ? { txt: formatearHoraCorta(obj.hora), prom: Math.round(obj.prom) } : null;
 
       return {
         estable: false,
-        mejor: { txt: formatearHoraCorta(mejor.hora), prom: Math.round(mejor.prom) },
-        peor:  { txt: formatearHoraCorta(peor.hora),  prom: Math.round(peor.prom) }
+        m1: fmt(m1),
+        m2: fmt(m2),
+        m3: fmt(m3),
+        peor: fmt(peor)
       };
     }
 
@@ -1078,24 +1123,40 @@
         const m = tiempos[p.clave];
         const esRapido = masRapido && masRapido.clave === p.clave && m !== null;
         const esSel = p.clave === selPuente.clave;
-        const mp = calcularMejorPeorSemana(p.clave, carrilActual);
+        const mp = calcularRankingHorasSemana(p.clave, carrilActual);
 
         let horasHtml = "";
         let horasTitle = "Sin registros de la última semana";
         if (!mp) {
           horasHtml = `
-            <div class="ch-linea"><span class="ch-lbl">Mejor:</span> <span class="ch-val ch-vacio">--</span></div>
+            <div class="ch-linea"><span class="ch-lbl">Mejor 1:</span> <span class="ch-val ch-vacio">--</span></div>
+            <div class="ch-linea"><span class="ch-lbl">Mejor 2:</span> <span class="ch-val ch-vacio">--</span></div>
+            <div class="ch-linea"><span class="ch-lbl">Mejor 3:</span> <span class="ch-val ch-vacio">--</span></div>
             <div class="ch-linea"><span class="ch-lbl">Peor:</span> <span class="ch-val ch-vacio">--</span></div>`;
         } else if (mp.estable) {
           horasTitle = `Sin variación en la última semana (~${mp.prom} min prom.)`;
           horasHtml = `
-            <div class="ch-linea"><span class="ch-lbl">Mejor:</span> <span class="ch-val ch-vacio">Estable</span></div>
-            <div class="ch-linea"><span class="ch-lbl">Peor:</span> <span class="ch-val ch-vacio">~${mp.prom} min</span></div>`;
+            <div class="ch-linea"><span class="ch-lbl m1">Mejor 1:</span> <span class="ch-val ch-vacio">Estable</span></div>
+            <div class="ch-linea"><span class="ch-lbl">Mejor 2:</span> <span class="ch-val ch-vacio">--</span></div>
+            <div class="ch-linea"><span class="ch-lbl">Mejor 3:</span> <span class="ch-val ch-vacio">--</span></div>
+            <div class="ch-linea"><span class="ch-lbl peor">Peor:</span> <span class="ch-val ch-vacio">~${mp.prom} min</span></div>`;
         } else {
-          horasTitle = `Última semana · Mejor: ${mp.mejor.txt} (~${mp.mejor.prom} min prom.) | Peor: ${mp.peor.txt} (~${mp.peor.prom} min prom.)`;
-          horasHtml = `
-            <div class="ch-linea"><span class="ch-lbl mejor">Mejor:</span> <span class="ch-val">${mp.mejor.txt}</span></div>
-            <div class="ch-linea"><span class="ch-lbl peor">Peor:</span> <span class="ch-val">${mp.peor.txt}</span></div>`;
+          const fila = (etq, cls, item) => item
+            ? `<div class="ch-linea"><span class="ch-lbl ${cls}">${etq}:</span> <span class="ch-val">${item.txt}</span></div>`
+            : `<div class="ch-linea"><span class="ch-lbl">${etq}:</span> <span class="ch-val ch-vacio">--</span></div>`;
+
+          const partes = [`Mejor 1: ${mp.m1.txt} (~${mp.m1.prom} min)`];
+          if (mp.m2) partes.push(`Mejor 2: ${mp.m2.txt} (~${mp.m2.prom} min)`);
+          if (mp.m3) partes.push(`Mejor 3: ${mp.m3.txt} (~${mp.m3.prom} min)`);
+          partes.push(`Peor: ${mp.peor.txt} (~${mp.peor.prom} min)`);
+          horasTitle = `Última semana · ${partes.join(" | ")}`;
+
+          horasHtml = [
+            fila("Mejor 1", "m1", mp.m1),
+            fila("Mejor 2", "m2", mp.m2),
+            fila("Mejor 3", "m3", mp.m3),
+            fila("Peor", "peor", mp.peor),
+          ].join("");
         }
 
         const card = document.createElement("div");
@@ -1111,7 +1172,7 @@
             <div class="hace">${m !== null ? textoHace : "Sin datos"}</div>
             ${esRapido ? '<div class="tag">Más rápido</div>' : ""}
           </div>
-          <div class="card-horas" title="${horasTitle}">${horasHtml}</div>`;
+          <div class="card-horas" title="${horasTitle}"><div class="ch-grid">${horasHtml}</div></div>`;
         const seleccionarPuente = () => {
           document.getElementById("selector-puente").value = p.clave;
           renderizar();
