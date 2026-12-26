@@ -122,9 +122,11 @@
       background: #161b22;
       border: 1px solid #30363d;
       border-radius: 10px;
-      padding: 8px 4px;
+      padding: 8px 4px 7px;
       text-align: center;
       min-width: 0;
+      display: flex;
+      flex-direction: column;
       cursor: pointer;
       transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
       -webkit-tap-highlight-color: transparent;
@@ -141,11 +143,32 @@
       background: #132033;
       box-shadow: 0 0 0 1.5px #1f6feb;
     }
+    .card-top { margin-bottom: 5px; }
     .card-puente .nombre { font-size: 11px; color: #8b949e; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .card-puente.seleccionado .nombre { color: #e6edf3; font-weight: 600; }
     .card-puente .tiempo { font-size: 16px; font-weight: 700; color: #fff; }
     .card-puente .hace { font-size: 10px; color: #8b949e; margin-top: 2px; }
     .card-puente .tag { font-size: 10px; color: #3fb950; font-weight: 700; margin-top: 2px; }
+
+    .card-horas {
+      margin-top: auto;
+      padding-top: 5px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 9.5px;
+      line-height: 1.35;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .ch-linea {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ch-lbl { color: #8b949e; font-weight: 600; }
+    .ch-lbl.mejor { color: #3fb950; }
+    .ch-lbl.peor { color: #f78166; }
+    .ch-val { color: #e6edf3; font-weight: 600; }
+    .ch-val.ch-vacio { color: #8b949e; font-weight: 400; }
 
     .box-estado {
       background: #1e190c;
@@ -630,6 +653,14 @@
       return d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hour12: true });
     }
 
+    function formatearHoraCorta(hora24) {
+      const h = ((hora24 % 24) + 24) % 24;
+      if (h === 0) return "12 a.m.";
+      if (h < 12) return `${h} a.m.`;
+      if (h === 12) return "12 p.m.";
+      return `${h - 12} p.m.`;
+    }
+
     function claseEstado(estado) {
       const s = (estado || "").toLowerCase();
       if (s.includes("despejad")) return { badge: "despejado", card: "azul" };
@@ -644,6 +675,54 @@
       const s = [...arr].sort((a, b) => a - b);
       const mid = Math.floor(s.length / 2);
       return s.length % 2 === 0 ? (s[mid - 1] + s[mid]) / 2 : s[mid];
+    }
+
+    function calcularMejorPeorSemana(puenteClave, carrilClave) {
+      const limiteMs = Date.now() - 7 * 24 * 3600000;
+      const porHora = {};
+
+      for (const reg of historial) {
+        const d = new Date(reg.fecha);
+        const t = d.getTime();
+        if (isNaN(t) || t < limiteMs) continue;
+        const m = obtenerMinutos(reg, puenteClave, carrilClave);
+        if (m === null) continue;
+        const h = d.getHours();
+        if (!porHora[h]) porHora[h] = [];
+        porHora[h].push(m);
+      }
+
+      const todasHoras = Object.entries(porHora).map(([h, vals]) => ({
+        hora: Number(h),
+        prom: vals.reduce((a, b) => a + b, 0) / vals.length,
+        n: vals.length
+      }));
+
+      if (!todasHoras.length) return null;
+
+      // Si ya hay varias horas con 2+ lecturas, ignora horas sueltas con un solo dato
+      const conMultiples = todasHoras.filter(x => x.n >= 2);
+      const base = conMultiples.length >= 2 ? conMultiples : todasHoras;
+
+      if (base.length < 2) {
+        return { estable: true, prom: Math.round(base[0].prom) };
+      }
+
+      const porMejor = [...base].sort((a, b) => (a.prom - b.prom) || (b.n - a.n) || (a.hora - b.hora));
+      const porPeor = [...base].sort((a, b) => (b.prom - a.prom) || (b.n - a.n) || (a.hora - b.hora));
+
+      const mejor = porMejor[0];
+      const peor = porPeor[0];
+
+      if (Math.abs(peor.prom - mejor.prom) < 0.5) {
+        return { estable: true, prom: Math.round(mejor.prom) };
+      }
+
+      return {
+        estable: false,
+        mejor: { txt: formatearHoraCorta(mejor.hora), prom: Math.round(mejor.prom) },
+        peor:  { txt: formatearHoraCorta(peor.hora),  prom: Math.round(peor.prom) }
+      };
     }
 
     function diffCircularMin(a, b) {
@@ -999,17 +1078,40 @@
         const m = tiempos[p.clave];
         const esRapido = masRapido && masRapido.clave === p.clave && m !== null;
         const esSel = p.clave === selPuente.clave;
+        const mp = calcularMejorPeorSemana(p.clave, carrilActual);
+
+        let horasHtml = "";
+        let horasTitle = "Sin registros de la última semana";
+        if (!mp) {
+          horasHtml = `
+            <div class="ch-linea"><span class="ch-lbl">Mejor:</span> <span class="ch-val ch-vacio">--</span></div>
+            <div class="ch-linea"><span class="ch-lbl">Peor:</span> <span class="ch-val ch-vacio">--</span></div>`;
+        } else if (mp.estable) {
+          horasTitle = `Sin variación en la última semana (~${mp.prom} min prom.)`;
+          horasHtml = `
+            <div class="ch-linea"><span class="ch-lbl">Mejor:</span> <span class="ch-val ch-vacio">Estable</span></div>
+            <div class="ch-linea"><span class="ch-lbl">Peor:</span> <span class="ch-val ch-vacio">~${mp.prom} min</span></div>`;
+        } else {
+          horasTitle = `Última semana · Mejor: ${mp.mejor.txt} (~${mp.mejor.prom} min prom.) | Peor: ${mp.peor.txt} (~${mp.peor.prom} min prom.)`;
+          horasHtml = `
+            <div class="ch-linea"><span class="ch-lbl mejor">Mejor:</span> <span class="ch-val">${mp.mejor.txt}</span></div>
+            <div class="ch-linea"><span class="ch-lbl peor">Peor:</span> <span class="ch-val">${mp.peor.txt}</span></div>`;
+        }
+
         const card = document.createElement("div");
         card.className = `card-puente${esRapido ? " rapido" : ""}${esSel ? " seleccionado" : ""}`;
         card.setAttribute("role", "button");
         card.setAttribute("tabindex", "0");
         card.setAttribute("aria-pressed", esSel ? "true" : "false");
-        card.title = `Ver estado y predicción de ${p.nombre}`;
+        card.title = `Ver estado y predicción de ${p.nombre} · ${horasTitle}`;
         card.innerHTML = `
-          <div class="nombre">${p.nombre}</div>
-          <div class="tiempo">${m !== null ? `${m} min` : "--"}</div>
-          <div class="hace">${m !== null ? textoHace : "Sin datos"}</div>
-          ${esRapido ? '<div class="tag">Más rápido</div>' : ""}`;
+          <div class="card-top">
+            <div class="nombre">${p.nombre}</div>
+            <div class="tiempo">${m !== null ? `${m} min` : "--"}</div>
+            <div class="hace">${m !== null ? textoHace : "Sin datos"}</div>
+            ${esRapido ? '<div class="tag">Más rápido</div>' : ""}
+          </div>
+          <div class="card-horas" title="${horasTitle}">${horasHtml}</div>`;
         const seleccionarPuente = () => {
           document.getElementById("selector-puente").value = p.clave;
           renderizar();
