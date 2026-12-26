@@ -294,7 +294,7 @@
 
     .rangos {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
       margin-bottom: 10px;
     }
@@ -302,7 +302,7 @@
       background: #0d1117;
       border: 1px solid #30363d;
       color: #c9d1d9;
-      padding: 6px 12px;
+      padding: 6px 10px;
       border-radius: 8px;
       font-size: 12px;
       font-weight: 600;
@@ -480,7 +480,8 @@
 
     <div class="grafica-box">
       <div class="rangos">
-        <button class="btn-rango active" data-horas="24">24 h</button>
+        <button class="btn-rango active" data-horas="6">6 h</button>
+        <button class="btn-rango" data-horas="24">24 h</button>
         <button class="btn-rango" data-horas="168">Última semana</button>
         <button class="btn-rango" data-horas="1440">2 meses</button>
         <button class="btn-rango" data-horas="2160">3 meses</button>
@@ -562,7 +563,7 @@
 
     let historial = [];
     let carrilActual = "ready";
-    let horasRango = 24;
+    let horasRango = 6;
     let chartInstance = null;
 
     const PUENTES = [
@@ -1092,8 +1093,34 @@
           interaction: { mode: "index", intersect: false },
           plugins: { legend: { labels: { color: "#c9d1d9", boxWidth: 12, font: { size: 12 } } } },
           scales: {
-            x: { ticks: { color: "#8b949e", maxTicksLimit: 8, maxRotation: 90, minRotation: 90, font: { size: 10 } }, grid: { color: "#21262d" } },
-            y: { beginAtZero: true, ticks: { color: "#8b949e" }, grid: { color: "#21262d" } }
+            x: {
+              ticks: {
+                color: "#8b949e",
+                maxTicksLimit: 8,
+                maxRotation: 90,
+                minRotation: 90,
+                font: { size: 10 },
+                padding: 4
+              },
+              grid: {
+                display: true,
+                color: "rgba(139, 148, 158, 0.26)",
+                lineWidth: 1,
+                drawOnChartArea: true,
+                drawTicks: true,
+                tickColor: "rgba(139, 148, 158, 0.40)",
+                tickLength: 6
+              },
+              border: {
+                display: true,
+                color: "#30363d"
+              }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { color: "#8b949e" },
+              grid: { color: "#21262d" }
+            }
           }
         }
       });
