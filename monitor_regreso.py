@@ -17,15 +17,27 @@ JSON_PATH = Path("regreso.json")
 MAX_REGISTROS = 672  # 7 días completos con capturas cada 15 min
 MAX_ANCHO_IMG = 854
 JPEG_QUALITY = 72
-MODEL_PATH = Path.home() / ".cache" / "yolo" / "yolov8n.pt"
+
+# Prioriza yolov8s (mejor recall en camionetas/pickups y autos lejanos) con respaldo a yolov8n
+MODEL_S_PATH = Path.home() / ".cache" / "yolo" / "yolov8s.pt"
+MODEL_N_PATH = Path.home() / ".cache" / "yolo" / "yolov8n.pt"
 
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
 )
 
-# Clases COCO de vehículos: 2=auto, 3=moto, 5=camión/bus, 7=camión de carga
+# Clases COCO de vehículos: 2=auto/SUV/van, 3=moto, 5=bus/autobús, 7=pickup/camión
 CLASES_VEHICULOS = [2, 3, 5, 7]
+NOMBRES_CLASE = {2: "auto", 3: "moto", 5: "bus", 7: "cam"}
+
+# Parámetros de detección y tolerancia del polígono (aplican a todas las cámaras)
+CONF_DETECCION = 0.18
+IOU_NMS = 0.55
+IMGSZ_DETECCION = 960
+MIN_FRAC_ROI = 0.20        # >= 20% del chasis/llantas dentro del polígono
+MARGEN_ROI_RATIO = 0.012   # tolerancia extra ~1.2% del ancho de imagen en el borde
+MAX_AREA_CAJA_RATIO = 0.45 # descarta falsos positivos gigantes que cubran casi toda la foto
 
 # Colores BGR para OpenCV según la categoría
 COLORES_ESTADO_BGR = {
@@ -79,7 +91,7 @@ CAMARAS = [
         "detalle": "Vista desde El Paso hacia Juárez",
         "roi": [
             (0.46, 0.30), (0.64, 0.30), (0.66, 0.58),
-            (0.68, 0.98), (0.04, 0.98), (0.04, 0.64),
+            (0.79, 0.98), (0.04, 0.98), (0.04, 0.64),
             (0.20, 0.53), (0.36, 0.46), (0.43, 0.38),
         ],
     },
@@ -90,8 +102,8 @@ CAMARAS = [
         "url": "https://zoocams.elpasozoo.org/bridgepdn1.m3u8",
         "detalle": "Vista vehicular Puente Santa Fe",
         "roi": [
-            (0.15, 0.15), (0.41, 0.17), (0.60, 0.27),
-            (0.82, 0.40), (1.00, 0.52), (1.00, 0.98),
+            (0.15, 0.15), (0.41, 0.17), (0.60, 0.24),
+            (0.83, 0.36), (1.00, 0.48), (1.00, 0.98),
             (0.24, 0.98), (0.16, 0.60), (0.12, 0.32),
         ],
     },
@@ -116,18 +128,37 @@ def ahora_juarez():
 def cargar_modelo():
     try:
         from ultralytics import YOLO
-        MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
-        model = YOLO(str(MODEL_PATH))
-        print(f"[INFO] Modelo cargado: {MODEL_PATH}")
-        return model
+        MODEL_S_PATH.parent.mkdir(parents=True, exist_ok=True)
+        for path in (MODEL_S_PATH, MODEL_N_PATH):
+            try:
+                model = YOLO(str(path))
+                print(f"[INFO] Modelo cargado: {path.name} ({path})")
+                return model
+            except Exception as e_mod:
+                print(f"[WARN] No se pudo cargar {path.name} ({e_mod}).")
     except Exception as e:
-        print(f"[WARN] No se pudo cargar YOLO ({e}). Se guardarán fotos sin conteo IA.")
-        return None
+        print(f"[WARN] No se pudo inicializar ultralytics ({e}). Se guardarán fotos sin conteo IA.")
+    return None
 
 
 def roi_a_poligono(roi_norm, w, h):
     pts = np.array([[int(x * w), int(y * h)] for x, y in roi_norm], dtype=np.int32)
     return pts.reshape((-1, 1, 2))
+
+
+def caja_en_roi(poly, mask_roi, x1, y1, x2, y2, w, h, margen_px):
+    """Acepta el vehículo si su chasis/llantas entran al menos 20% al ROI o rozan el borde."""
+    yy1 = max(0, min(h - 1, int(y1 + (y2 - y1) * 0.35)))
+    yy2 = max(yy1 + 1, min(h, int(y2)))
+    xx1 = max(0, min(w - 1, int(x1)))
+    xx2 = max(xx1 + 1, min(w, int(x2)))
+    sub = mask_roi[yy1:yy2, xx1:xx2]
+    if sub.size > 0 and (np.count_nonzero(sub) / sub.size) >= MIN_FRAC_ROI:
+        return True
+
+    cx = (x1 + x2) / 2.0
+    cy = (y1 + 2.0 * y2) / 3.0
+    return cv2.pointPolygonTest(poly, (cx, cy), True) >= -margen_px
 
 
 def capturar_frames_clip(url: str, segundos=7):
@@ -263,30 +294,46 @@ def calcular_movimiento(frames, roi_norm):
 
 def detectar_vehiculos(model, frame, roi_norm):
     if model is None:
-        return None, []
+        return None, [], {}
 
     h, w = frame.shape[:2]
     poly = roi_a_poligono(roi_norm, w, h)
+    mask_roi = np.zeros((h, w), dtype=np.uint8)
+    cv2.fillPoly(mask_roi, [poly], 255)
+    margen_px = max(8, int(w * MARGEN_ROI_RATIO))
+    area_frame = float(w * h)
+
     cajas = []
+    conteo_clases = {}
 
     res = model.predict(
         source=frame,
         classes=CLASES_VEHICULOS,
-        conf=0.22,
-        iou=0.45,
-        imgsz=800,
+        conf=CONF_DETECCION,
+        iou=IOU_NMS,
+        imgsz=IMGSZ_DETECCION,
+        agnostic_nms=True,
         verbose=False,
     )
     if res and res[0].boxes is not None:
         for box in res[0].boxes:
             x1, y1, x2, y2 = [float(v) for v in box.xyxy[0].tolist()]
             conf = float(box.conf[0].item())
-            cx = (x1 + x2) / 2.0
-            cy = (y1 + 2.0 * y2) / 3.0
-            if cv2.pointPolygonTest(poly, (cx, cy), False) >= 0:
-                cajas.append((int(x1), int(y1), int(x2), int(y2), conf))
+            cls_id = int(box.cls[0].item())
 
-    return len(cajas), cajas
+            bw = x2 - x1
+            bh = y2 - y1
+            if bw < 10 or bh < 10:
+                continue
+            if (bw * bh) / area_frame > MAX_AREA_CAJA_RATIO:
+                continue
+
+            if caja_en_roi(poly, mask_roi, x1, y1, x2, y2, w, h, margen_px):
+                cajas.append((int(x1), int(y1), int(x2), int(y2), conf))
+                nombre_cls = NOMBRES_CLASE.get(cls_id, str(cls_id))
+                conteo_clases[nombre_cls] = conteo_clases.get(nombre_cls, 0) + 1
+
+    return len(cajas), cajas, conteo_clases
 
 
 def clasificar_camara(carros, mov_pct):
@@ -437,11 +484,15 @@ def main():
         if frames:
             ultimo = frames[-1]
             mov_pct = calcular_movimiento(frames, cam["roi"])
-            carros, cajas = detectar_vehiculos(model, ultimo, cam["roi"])
+            carros, cajas, conteo_clases = detectar_vehiculos(model, ultimo, cam["roi"])
             estado = clasificar_camara(carros, mov_pct)
             kb = anotar_y_guardar(ultimo, cam["roi"], cajas, carros, mov_pct, estado, destino)
 
-            print(f"[OK] {clave}: {estado} | carros={carros} | mov={mov_pct}% | {kb} KB ({len(frames)} frames)")
+            txt_clases = (
+                " (" + ", ".join(f"{k}:{v}" for k, v in conteo_clases.items()) + ")"
+                if conteo_clases else ""
+            )
+            print(f"[OK] {clave}: {estado} | carros={carros}{txt_clases} | mov={mov_pct}% | {kb} KB ({len(frames)} frames)")
             camaras_salida.append({
                 "clave": clave,
                 "puente": cam["puente"],
