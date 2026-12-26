@@ -114,10 +114,24 @@
       padding: 8px 4px;
       text-align: center;
       min-width: 0;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
     }
+    .card-puente:active { transform: scale(0.97); }
     .card-puente.rapido { border-color: #2ea043; }
-    .card-puente.zaragoza { border-color: #1f6feb; }
+    .card-puente.seleccionado {
+      border-color: #1f6feb;
+      background: #132033;
+      box-shadow: 0 0 0 1px rgba(31, 111, 235, 0.35);
+    }
+    .card-puente.rapido.seleccionado {
+      border-color: #2ea043;
+      background: #132033;
+      box-shadow: 0 0 0 1.5px #1f6feb;
+    }
     .card-puente .nombre { font-size: 11px; color: #8b949e; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-puente.seleccionado .nombre { color: #e6edf3; font-weight: 600; }
     .card-puente .tiempo { font-size: 16px; font-weight: 700; color: #fff; }
     .card-puente .hace { font-size: 10px; color: #8b949e; margin-top: 2px; }
     .card-puente .tag { font-size: 10px; color: #3fb950; font-weight: 700; margin-top: 2px; }
@@ -796,7 +810,7 @@
       };
     }
 
-    function renderizarPronostico(puenteClave, mSel, ultimoFechaStr) {
+    function renderizarPronostico(puenteClave, puenteNombre, mSel, ultimoFechaStr) {
       const box = document.getElementById("pronostico-box");
       const pron = calcularPronosticoHora(puenteClave, carrilActual, mSel, ultimoFechaStr);
       if (!pron) {
@@ -806,7 +820,7 @@
       box.style.display = "block";
       box.innerHTML = `
         <div class="pronostico-head">
-          <span class="pronostico-label">Próxima hora:</span>
+          <span class="pronostico-label">Próxima hora (${puenteNombre}):</span>
           <span class="pronostico-badge ${pron.clase}">${pron.icono} ${pron.texto}</span>
           ${pron.rango ? `<span class="pronostico-rango">${pron.rango}</span>` : ""}
         </div>
@@ -959,24 +973,41 @@
         if (m !== null && m < menorMin) { menorMin = m; masRapido = p; }
       }
 
+      const selClave = document.getElementById("selector-puente").value;
+      const selPuente = puentesActivos.find(p => p.clave === selClave) || puentesActivos[0];
+
       const grid = document.getElementById("grid-puentes");
       grid.className = puentesActivos.length === 2 ? "grid-puentes dos-columnas" : "grid-puentes";
       grid.innerHTML = "";
       for (const p of puentesActivos) {
         const m = tiempos[p.clave];
         const esRapido = masRapido && masRapido.clave === p.clave && m !== null;
+        const esSel = p.clave === selPuente.clave;
         const card = document.createElement("div");
-        card.className = `card-puente ${esRapido ? "rapido" : ""} ${p.clave === "zaragoza" && !esRapido ? "zaragoza" : ""}`;
+        card.className = `card-puente${esRapido ? " rapido" : ""}${esSel ? " seleccionado" : ""}`;
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("aria-pressed", esSel ? "true" : "false");
+        card.title = `Ver estado y predicción de ${p.nombre}`;
         card.innerHTML = `
           <div class="nombre">${p.nombre}</div>
           <div class="tiempo">${m !== null ? `${m} min` : "--"}</div>
           <div class="hace">${m !== null ? textoHace : "Sin datos"}</div>
           ${esRapido ? '<div class="tag">Más rápido</div>' : ""}`;
+        const seleccionarPuente = () => {
+          document.getElementById("selector-puente").value = p.clave;
+          renderizar();
+        };
+        card.addEventListener("click", seleccionarPuente);
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            seleccionarPuente();
+          }
+        });
         grid.appendChild(card);
       }
 
-      const selClave = document.getElementById("selector-puente").value;
-      const selPuente = puentesActivos.find(p => p.clave === selClave) || puentesActivos[0];
       const mSel = tiempos[selPuente.clave];
       const vals = historial.map(r => obtenerMinutos(r, selPuente.clave, carrilActual)).filter(v => v !== null);
       const prom = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
@@ -987,7 +1018,7 @@
         else if (mSel >= prom + 20) { emoji = "🔴"; estadoTxt = "Pesado"; }
       } else if (mSel === null) { emoji = "⚪"; estadoTxt = "Sin datos"; }
 
-      document.getElementById("estado-titulo").textContent = `${emoji} ${estadoTxt}`;
+      document.getElementById("estado-titulo").textContent = `${emoji} ${estadoTxt} · ${selPuente.nombre}`;
       let desc = prom !== null ? `Promedio histórico en ${selPuente.nombre}: ~${prom} min.` : `Sin promedio suficiente para ${selPuente.nombre}.`;
       if (masRapido && mSel !== null && masRapido.clave !== selPuente.clave) {
         const dif = mSel - menorMin;
@@ -997,7 +1028,7 @@
       }
       document.getElementById("estado-desc").textContent = desc;
 
-      renderizarPronostico(selPuente.clave, mSel, ultimo.fecha);
+      renderizarPronostico(selPuente.clave, selPuente.nombre, mSel, ultimo.fecha);
       renderizarGrafica(ultimo, selPuente.clave, puentesActivos);
       renderizarPicos(selPuente.clave);
       renderizarResumenSemanal(selPuente.clave);
