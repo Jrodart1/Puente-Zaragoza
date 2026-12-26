@@ -99,8 +99,8 @@
 
     .grid-puentes {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
       margin-bottom: 14px;
     }
     .grid-puentes.dos-columnas {
@@ -537,10 +537,12 @@
     let chartInstance = null;
 
     const PUENTES = [
-      { clave: "zaragoza", nombre: "Zaragoza", nombreLargo: "Puente Zaragoza (Ysleta)", color: "#2f81f7" },
-      { clave: "libre",    nombre: "Libre",    nombreLargo: "Puente Libre (Córdova)", color: "#3fb950" },
-      { clave: "santafe",  nombre: "Santa Fe", nombreLargo: "Puente Santa Fe (Paso del Norte)", color: "#f78166" },
-      { clave: "stanton",  nombre: "Stanton",  nombreLargo: "Puente Stanton (Lerdo)", color: "#a371f7" },
+      { clave: "zaragoza",    nombre: "Zaragoza",    nombreLargo: "Puente Zaragoza (Ysleta)", color: "#2f81f7" },
+      { clave: "libre",       nombre: "Libre",       nombreLargo: "Puente Libre (Córdova)", color: "#3fb950" },
+      { clave: "santafe",     nombre: "Santa Fe",    nombreLargo: "Puente Santa Fe (Paso del Norte)", color: "#f78166" },
+      { clave: "stanton",     nombre: "Stanton",     nombreLargo: "Puente Stanton (Lerdo)", color: "#a371f7" },
+      { clave: "santateresa", nombre: "Sta. Teresa", nombreLargo: "Cruce Santa Teresa (San Jerónimo)", color: "#e3b341" },
+      { clave: "tornillo",    nombre: "Tornillo",    nombreLargo: "Puente Tornillo (Guadalupe)", color: "#39c5cf" },
     ];
 
     const NOMBRES_CORTOS_REGRESO = {
