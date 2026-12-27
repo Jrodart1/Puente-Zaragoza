@@ -56947,5 +56947,118 @@
         }
       }
     }
+  },
+  {
+    "fecha": "2026-12-27T14:00-07:00",
+    "puentes": {
+      "santafe": {
+        "standard": {
+          "minutos": 83,
+          "estado": "delay"
+        },
+        "ready": {
+          "minutos": 75,
+          "estado": "delay"
+        },
+        "sentri": {
+          "minutos": 1,
+          "estado": "no delay"
+        },
+        "peatonal": {
+          "minutos": 17,
+          "estado": "delay"
+        }
+      },
+      "libre": {
+        "standard": {
+          "minutos": 80,
+          "estado": "delay"
+        },
+        "ready": {
+          "minutos": 75,
+          "estado": "delay"
+        },
+        "sentri": {
+          "minutos": null,
+          "estado": "No aplica"
+        },
+        "peatonal": {
+          "minutos": 55,
+          "estado": "delay"
+        }
+      },
+      "stanton": {
+        "standard": {
+          "minutos": null,
+          "estado": "Cerrado"
+        },
+        "ready": {
+          "minutos": null,
+          "estado": "N/A"
+        },
+        "sentri": {
+          "minutos": 1,
+          "estado": "no delay"
+        },
+        "peatonal": {
+          "minutos": null,
+          "estado": "N/A"
+        }
+      },
+      "zaragoza": {
+        "standard": {
+          "minutos": null,
+          "estado": "Cerrado"
+        },
+        "ready": {
+          "minutos": 65,
+          "estado": "delay"
+        },
+        "sentri": {
+          "minutos": 5,
+          "estado": "no delay"
+        },
+        "peatonal": {
+          "minutos": 5,
+          "estado": "no delay"
+        }
+      },
+      "tornillo": {
+        "standard": {
+          "minutos": 45,
+          "estado": "delay"
+        },
+        "ready": {
+          "minutos": null,
+          "estado": "Cerrado"
+        },
+        "sentri": {
+          "minutos": null,
+          "estado": "Cerrado"
+        },
+        "peatonal": {
+          "minutos": 10,
+          "estado": "delay"
+        }
+      },
+      "santateresa": {
+        "standard": {
+          "minutos": 75,
+          "estado": "delay"
+        },
+        "ready": {
+          "minutos": 70,
+          "estado": "delay"
+        },
+        "sentri": {
+          "minutos": null,
+          "estado": "N/A"
+        },
+        "peatonal": {
+          "minutos": 5,
+          "estado": "no delay"
+        }
+      }
+    }
   }
 ]
