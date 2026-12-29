@@ -10,6 +10,8 @@
   <meta name="theme-color" content="#0d1117" />
   <title>Monitor Puentes Juárez</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css" />
+  <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -22,6 +24,36 @@
     }
     h1 { font-size: 24px; color: #fff; margin-bottom: 2px; }
     .subtitulo { font-size: 13px; color: #8b949e; margin-bottom: 12px; }
+
+    /* Encabezado con botón Tutorial en dorado */
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-tour {
+      background: linear-gradient(135deg, #f2c94c, #d4a017);
+      border: 1px solid #ffd866;
+      color: #161306;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: 0 0 12px rgba(242, 201, 76, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .btn-tour:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 0 16px rgba(242, 201, 76, 0.55);
+    }
+    .btn-tour:active {
+      transform: scale(0.96);
+    }
 
     .lema-local {
       background: #122117;
@@ -467,6 +499,53 @@
       line-height: 1.6;
     }
     footer a { color: #58a6ff; text-decoration: none; }
+
+    /* Tema oscuro para los cuadros de texto de Driver.js */
+    .driver-popover.mp-tour {
+      background: #161b22;
+      color: #e6edf3;
+      border: 1px solid #d4a017;
+      border-radius: 12px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+      max-width: 310px;
+    }
+    .driver-popover.mp-tour .driver-popover-title {
+      color: #f2c94c;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .driver-popover.mp-tour .driver-popover-description {
+      color: #c9d1d9;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .driver-popover.mp-tour .driver-popover-progress-text {
+      color: #8b949e;
+      font-size: 11px;
+    }
+    .driver-popover.mp-tour .driver-popover-prev-btn {
+      background: #0d1117;
+      color: #c9d1d9;
+      border: 1px solid #30363d;
+      text-shadow: none;
+      border-radius: 6px;
+    }
+    .driver-popover.mp-tour .driver-popover-next-btn,
+    .driver-popover.mp-tour .driver-popover-close-btn-text {
+      background: #d4a017;
+      color: #161306;
+      font-weight: 700;
+      border: 1px solid #f2c94c;
+      text-shadow: none;
+      border-radius: 6px;
+    }
+    .driver-popover.mp-tour .driver-popover-close-btn {
+      color: #8b949e;
+    }
+    .driver-popover.mp-tour .driver-popover-arrow-side-left.driver-popover-arrow { border-left-color: #161b22; }
+    .driver-popover.mp-tour .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: #161b22; }
+    .driver-popover.mp-tour .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: #161b22; }
+    .driver-popover.mp-tour .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: #161b22; }
   </style>
 </head>
 <body>
@@ -475,7 +554,10 @@
     Aplicación sin fines de lucro para apoyar la movilidad de los juarenses · Por y para nuestra frontera.
   </div>
 
-  <h1>Monitor Puentes Juárez</h1>
+  <div class="header-top">
+    <h1>Monitor Puentes Juárez</h1>
+    <button class="btn-tour" id="btn-tour" type="button">Tutorial</button>
+  </div>
   <div class="subtitulo" id="sub-registros">Cargando historial...</div>
 
   <div class="dir-tabs">
@@ -1612,6 +1694,94 @@
         cargarRegreso();
       }
     }, 120000);
+
+    function iniciarTutorial() {
+      if (!window.driver || !window.driver.js) return;
+
+      // Si está en "El Paso → Juárez", regresa a la pestaña principal para recorrer los elementos
+      if (direccionActual !== "ida") {
+        document.querySelector('.dir-tab[data-dir="ida"]')?.click();
+      }
+
+      const driverObj = window.driver.js.driver({
+        showProgress: true,
+        allowClose: true,
+        popoverClass: "mp-tour",
+        nextBtnText: "Siguiente →",
+        prevBtnText: "← Atrás",
+        doneBtnText: "Listo",
+        progressText: "{{current}} de {{total}}",
+        steps: [
+          {
+            element: ".dir-tabs",
+            popover: {
+              title: "Dirección de cruce",
+              description: "Cambia entre <strong>Juárez → El Paso</strong> (tiempos oficiales de CBP) y <strong>El Paso → Juárez</strong> (análisis visual de cámaras públicas cada 15 minutos)."
+            }
+          },
+          {
+            element: ".tabs",
+            popover: {
+              title: "Tipo de carril",
+              description: "Elige qué fila quieres consultar: <strong>Ready Lane</strong>, <strong>SENTRI</strong>, <strong>Normal</strong> o <strong>A pie</strong>."
+            }
+          },
+          {
+            element: "#grid-puentes",
+            popover: {
+              title: "Tarjetas de puentes",
+              description: "Cada tarjeta muestra el tiempo de espera actual, hace cuánto se actualizó y las <strong>mejores y peor hora</strong> de la última semana. Toca cualquier puente para seleccionarlo."
+            }
+          },
+          {
+            element: "#box-estado",
+            popover: {
+              title: "Estado y pronóstico",
+              description: "Indica si el puente seleccionado está fluido, regular o pesado comparado con su promedio, y estima si la fila <strong>puede subir, bajar o mantenerse</strong> en la próxima hora."
+            }
+          },
+          {
+            element: "#selector-puente",
+            popover: {
+              title: "Selector de puente",
+              description: "También puedes cambiar desde aquí el puente que quieres revisar en el estado, los picos y el resumen semanal."
+            }
+          },
+          {
+            element: "#panel-ida .grafica-box",
+            popover: {
+              title: "Gráfica histórica",
+              description: "Compara todos los puentes a lo largo del tiempo. Usa los botones de arriba para ver las últimas <strong>6 h</strong>, <strong>24 h</strong>, <strong>semana</strong>, <strong>2 meses</strong> o <strong>3 meses</strong>."
+            }
+          },
+          {
+            element: "#panel-ida .picos-box",
+            popover: {
+              title: "Top 3 picos de la fila",
+              description: "Muestra las 3 horas más cargadas que tuvo este puente y carril durante las últimas 24 horas."
+            }
+          },
+          {
+            element: "#panel-ida .semanal-box",
+            popover: {
+              title: "Resumen semanal histórico",
+              description: "Compara semana por semana el tiempo más alto (pico), el más bajo y la intensidad de la fila."
+            }
+          },
+          {
+            element: "#btn-tour",
+            popover: {
+              title: "Fin del tutorial",
+              description: "Este tutorial solo se abre cuando tú lo pides. Puedes volver a tocar <strong>Tutorial</strong> cuando lo necesites."
+            }
+          }
+        ]
+      });
+
+      driverObj.drive();
+    }
+
+    document.getElementById("btn-tour")?.addEventListener("click", iniciarTutorial);
 
     cargar();
   </script>
