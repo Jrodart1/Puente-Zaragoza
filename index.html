@@ -268,17 +268,6 @@
       line-height: 1.4;
     }
 
-    select {
-      width: 100%;
-      background: #161b22;
-      color: #fff;
-      border: 1px solid #30363d;
-      border-radius: 10px;
-      padding: 11px 12px;
-      font-size: 14px;
-      margin-bottom: 14px;
-    }
-
     .grafica-box, .picos-box, .semanal-box {
       background: #161b22;
       border: 1px solid #30363d;
@@ -604,8 +593,6 @@
       <div class="pronostico-box" id="pronostico-box"></div>
     </div>
 
-    <select id="selector-puente"></select>
-
     <div class="grafica-box">
       <div class="rangos">
         <button class="btn-rango active" data-horas="6">6 h</button>
@@ -619,14 +606,14 @@
     </div>
 
     <div class="picos-box">
-      <h2>Top 3 picos de la fila (últimas 24 h)</h2>
+      <h2 id="titulo-picos">Top 3 picos de la fila (últimas 24 h)</h2>
       <div id="lista-picos">
         <div class="pico-vacio">Esperando registros de CBP para este puente/carril...</div>
       </div>
     </div>
 
     <div class="semanal-box">
-      <h2>Resumen semanal histórico</h2>
+      <h2 id="titulo-semanal">Resumen semanal histórico</h2>
       <div id="contenedor-semanal">
         <div class="pico-vacio">Esperando registros semanales para este puente/carril...</div>
       </div>
@@ -684,6 +671,7 @@
     let subtituloIda = "Cargando historial...";
     let subtituloRegreso = "Monitoreo norte a sur (cada 15 min)";
     let regresoCargado = false;
+    let promesaRegreso = null;
     let historialRegreso = [];
     let metricaRegreso = "espera";
     let horasRegreso = 24;
@@ -691,6 +679,7 @@
 
     let historial = [];
     let carrilActual = "ready";
+    let puenteSeleccionado = "zaragoza";
     let horasRango = 6;
     let chartInstance = null;
     let driverObjActivo = null;
@@ -719,20 +708,12 @@
       return PUENTES;
     }
 
-    function actualizarSelectorPuentes() {
-      const sel = document.getElementById("selector-puente");
+    function validarPuenteSeleccionado() {
       const activos = obtenerPuentesActivos();
-      const valorActual = sel.value;
-
-      sel.innerHTML = activos
-        .map(p => `<option value="${p.clave}">${p.nombreLargo}</option>`)
-        .join("");
-
-      if (activos.some(p => p.clave === valorActual)) {
-        sel.value = valorActual;
-      } else {
-        sel.value = activos[0].clave;
+      if (!activos.some(p => p.clave === puenteSeleccionado)) {
+        puenteSeleccionado = activos[0].clave;
       }
+      return activos.find(p => p.clave === puenteSeleccionado) || activos[0];
     }
 
     function obtenerMinutos(registro, puenteClave, carrilClave) {
@@ -1188,9 +1169,9 @@
 
     function renderizar() {
       if (!historial.length) return;
-      actualizarSelectorPuentes();
 
       const puentesActivos = obtenerPuentesActivos();
+      const selPuente = validarPuenteSeleccionado();
       const ultimo = historial[historial.length - 1];
       const textoHace = haceCuanto(ultimo.fecha);
       const minSinActualizar = Math.floor((Date.now() - new Date(ultimo.fecha).getTime()) / 60000);
@@ -1210,9 +1191,6 @@
         tiempos[p.clave] = m;
         if (m !== null && m < menorMin) { menorMin = m; masRapido = p; }
       }
-
-      const selClave = document.getElementById("selector-puente").value;
-      const selPuente = puentesActivos.find(p => p.clave === selClave) || puentesActivos[0];
 
       const grid = document.getElementById("grid-puentes");
       grid.className = puentesActivos.length === 2 ? "grid-puentes dos-columnas" : "grid-puentes";
@@ -1272,7 +1250,7 @@
           </div>
           <div class="card-horas" title="${horasTitle}"><div class="ch-grid">${horasHtml}</div></div>`;
         const seleccionarPuente = () => {
-          document.getElementById("selector-puente").value = p.clave;
+          puenteSeleccionado = p.clave;
           renderizar();
         };
         card.addEventListener("click", seleccionarPuente);
@@ -1295,7 +1273,8 @@
         else if (mSel >= prom + 20) { emoji = "🔴"; estadoTxt = "Pesado"; }
       } else if (mSel === null) { emoji = "⚪"; estadoTxt = "Sin datos"; }
 
-      document.getElementById("estado-titulo").textContent = `${emoji} ${estadoTxt} · ${selPuente.nombre}`;
+      const nombreEstado = selPuente.nombreLargo.replace(/^(Puente|Cruce)\s+/, "");
+      document.getElementById("estado-titulo").textContent = `${emoji} ${estadoTxt} · ${nombreEstado}`;
       let desc = prom !== null ? `Promedio histórico en ${selPuente.nombre}: ~${prom} min.` : `Sin promedio suficiente para ${selPuente.nombre}.`;
       if (masRapido && mSel !== null && masRapido.clave !== selPuente.clave) {
         const dif = mSel - menorMin;
@@ -1304,6 +1283,9 @@
         desc += ` Ahorita es el cruce más rápido.`;
       }
       document.getElementById("estado-desc").textContent = desc;
+
+      document.getElementById("titulo-picos").textContent = `Top 3 picos de la fila (últimas 24 h) · ${selPuente.nombre}`;
+      document.getElementById("titulo-semanal").textContent = `Resumen semanal histórico · ${selPuente.nombre}`;
 
       renderizarPronostico(selPuente.clave, selPuente.nombre, mSel, ultimo.fecha);
       renderizarGrafica(ultimo, selPuente.clave, puentesActivos);
@@ -1660,7 +1642,7 @@
 
         if (direccionActual === "ida" && chartInstance) chartInstance.resize();
         if (direccionActual === "regreso") {
-          if (!regresoCargado) cargarRegreso();
+          if (!regresoCargado) promesaRegreso = cargarRegreso();
           else if (chartRegreso) chartRegreso.resize();
         }
       });
@@ -1702,12 +1684,10 @@
       });
     });
 
-    document.getElementById("selector-puente").addEventListener("change", renderizar);
-
     // Auto-refresco cada 2 min cuando tengas abierta la pestaña de regreso
     setInterval(() => {
       if (direccionActual === "regreso" && document.visibilityState === "visible") {
-        cargarRegreso();
+        promesaRegreso = cargarRegreso();
       }
     }, 120000);
 
@@ -1720,28 +1700,16 @@
       }
 
       // Precarga regreso.json en segundo plano mientras el usuario recorre Juárez → El Paso
-      let cargaRegreso = null;
       if (!regresoCargado) {
-        cargaRegreso = cargarRegreso();
-      }
-
-      // Siempre inicia el recorrido en Juárez → El Paso
-      if (direccionActual !== "ida") {
-        document.querySelector('.dir-tab[data-dir="ida"]')?.click();
+        promesaRegreso = cargarRegreso();
       }
 
       let transicionando = false;
-      let driverObj = null;
+      let cancelado = false;
 
-      const elementoVisible = (sel) => {
+      const selectorVisible = (sel) => {
         const el = document.querySelector(sel);
-        return (el && el.offsetParent !== null && el.getBoundingClientRect().height > 0) ? el : null;
-      };
-
-      const elementoRegreso = (sel) => {
-        return elementoVisible(sel)
-          || elementoVisible("#estado-regreso-vacio")
-          || document.getElementById("panel-regreso");
+        return !!(el && el.offsetParent !== null && el.getBoundingClientRect().height > 0);
       };
 
       const esperarConTope = (promesa, ms) => Promise.race([
@@ -1749,35 +1717,25 @@
         new Promise(resolve => setTimeout(resolve, ms))
       ]);
 
-      const cambiarAVista = (dir, mover) => {
-        document.querySelector(`.dir-tab[data-dir="${dir}"]`)?.click();
-        setTimeout(() => {
-          transicionando = false;
-          if (dir === "ida" && chartInstance) chartInstance.resize();
-          if (dir === "regreso" && chartRegreso) chartRegreso.resize();
-          if (!driverObj || (typeof driverObj.isActive === "function" && !driverObj.isActive())) return;
-          mover();
-        }, 140);
+      const resolverSelectorRegreso = (sel) => {
+        if (selectorVisible(sel)) return sel;
+        if (selectorVisible("#estado-regreso-vacio")) return "#estado-regreso-vacio";
+        return null; // Sin element = cuadro centrado en pantalla
       };
 
-      driverObj = window.driver.js.driver({
-        showProgress: true,
-        allowClose: true,
-        popoverClass: "mp-tour",
-        nextBtnText: "Siguiente →",
-        prevBtnText: "← Atrás",
-        doneBtnText: "Listo",
-        progressText: "{{current}} de {{total}}",
-        onDestroyed: () => {
-          driverObjActivo = null;
-          transicionando = false;
-        },
-        steps: [
+      const pasoConTarget = (sel, popover) => (sel ? { element: sel, popover } : { popover });
+
+      const construirPasos = () => {
+        const selCamara = selectorVisible("#lista-regreso .cam-card")
+          ? "#lista-regreso .cam-card"
+          : resolverSelectorRegreso("#lista-regreso");
+
+        return [
           {
             element: ".dir-tabs",
             popover: {
               title: "Dirección de cruce",
-              description: "Cambia entre <strong>Juárez → El Paso</strong> (tiempos de CBP) y <strong>El Paso → Juárez</strong> (análisis visual de cámaras públicas cada 15 minutos)."
+              description: "Cambia entre <strong>Juárez → El Paso</strong> (tiempos de CBP) y <strong>El Paso → Juárez</strong> (cámaras públicas analizadas automáticamente cada 15 minutos)."
             }
           },
           {
@@ -1791,7 +1749,7 @@
             element: "#grid-puentes",
             popover: {
               title: "Tarjetas de puentes",
-              description: "Muestran el tiempo actual, hace cuánto se actualizó y el ranking (<strong>Mejor 1, 2, 3 y Peor hora</strong>) de la última semana. El borde verde marca el cruce más rápido. Toca cualquier puente para seleccionarlo."
+              description: "Muestran el tiempo actual, hace cuánto se actualizó y el ranking (<strong>Mejor 1, 2, 3 y Peor hora</strong>) de la última semana. El borde verde marca el cruce más rápido. <strong>Toca cualquier tarjeta</strong> para elegir ese puente y actualizar el detalle de abajo."
             }
           },
           {
@@ -1799,13 +1757,6 @@
             popover: {
               title: "Estado y pronóstico",
               description: "Compara el puente elegido contra su promedio histórico (Fluido, Regular o Pesado) y estima si la fila <strong>puede subir, bajar o mantenerse</strong> en la próxima hora. Si CBP tarda más de 30 min sin actualizar, aparece un aviso amarillo arriba."
-            }
-          },
-          {
-            element: "#selector-puente",
-            popover: {
-              title: "Selector de puente",
-              description: "También puedes cambiar desde esta lista el puente mostrado en el estado, la gráfica, los picos y el resumen semanal."
             }
           },
           {
@@ -1819,58 +1770,63 @@
             element: "#panel-ida .picos-box",
             popover: {
               title: "Top 3 picos de la fila",
-              description: "Lista las 3 horas más cargadas de las últimas 24 horas para el puente y carril seleccionados."
+              description: "Lista las 3 horas más cargadas de las últimas 24 horas para el puente y carril que seleccionaste en las tarjetas de arriba."
             }
           },
           {
             element: "#panel-ida .semanal-box",
             popover: {
               title: "Resumen semanal histórico",
-              description: "Compara semana por semana el tiempo más alto (pico), el más bajo y la barra de intensidad. En el siguiente paso cambiamos a <strong>El Paso → Juárez</strong>.",
+              description: "Compara semana por semana el tiempo más alto (pico), el más bajo y la barra de intensidad. En el siguiente paso nos pasamos a <strong>El Paso → Juárez</strong>.",
               onNextClick: async () => {
                 if (transicionando) return;
                 transicionando = true;
-                if (cargaRegreso) {
-                  await esperarConTope(cargaRegreso, 3500);
-                  cargaRegreso = null;
+                try {
+                  if (promesaRegreso) {
+                    await esperarConTope(promesaRegreso, 3500);
+                  }
+                  if (cancelado) return;
+                  document.querySelector('.dir-tab[data-dir="regreso"]')?.click();
+                  setTimeout(() => {
+                    if (cancelado) return;
+                    if (chartRegreso) chartRegreso.resize();
+                    abrirEnPaso(7); // Paso 8/12 con #panel-regreso ya visible
+                  }, 150);
+                } catch (e) {
+                  transicionando = false;
                 }
-                cambiarAVista("regreso", () => driverObj.moveNext());
               }
             }
           },
           {
             element: "#panel-regreso .disclaimer",
             popover: {
-              title: "El Paso → Juárez (cámaras)",
-              description: "Esta pestaña analiza imágenes de cámaras públicas cada 15 min. Los minutos son un <strong>estimado visual del tramo en cámara</strong>; no incluyen fila previa en El Paso ni aduana en Juárez.",
+              title: "El Paso → Juárez (análisis inteligente)",
+              description: "Como de regreso no hay tiempos oficiales de CBP, el código <strong>procesa las cámaras públicas cada 15 min, cuenta los carros y mide el movimiento del tráfico</strong> para estimar qué tan cargado va cada puente. Los minutos son un estimado visual del tramo en cámara (sin fila previa en El Paso ni aduana en Juárez).",
               onPrevClick: () => {
                 if (transicionando) return;
                 transicionando = true;
-                cambiarAVista("ida", () => driverObj.movePrevious());
+                document.querySelector('.dir-tab[data-dir="ida"]')?.click();
+                setTimeout(() => {
+                  if (cancelado) return;
+                  if (chartInstance) chartInstance.resize();
+                  abrirEnPaso(6); // Regresa limpio al paso 7/12
+                }, 150);
               }
             }
           },
-          {
-            element: () => elementoRegreso("#resumen-regreso"),
-            popover: {
-              title: "Resumen de regreso",
-              description: "Muestra en una sola fila a <strong>Zaragoza</strong>, <strong>Lerdo</strong> y <strong>Santa Fe</strong> con su estado actual, rango estimado de espera, autos detectados y porcentaje de movimiento."
-            }
-          },
-          {
-            element: () => elementoRegreso("#box-grafica-regreso"),
-            popover: {
-              title: "Evolución de regreso",
-              description: "Cambia la gráfica entre <strong>Carros</strong>, <strong>Espera est. (min)</strong> y <strong>Movimiento (%)</strong>, y elige el periodo: <strong>6 h</strong>, <strong>24 h</strong> o <strong>7 días</strong>."
-            }
-          },
-          {
-            element: () => elementoRegreso("#lista-regreso"),
-            popover: {
-              title: "Cámaras en vivo",
-              description: "Muestra la captura más reciente de cada puente, su estado, conteo de autos, movimiento y hace cuánto se tomó. Esta vista se refresca sola cada 2 minutos mientras permanezca abierta."
-            }
-          },
+          pasoConTarget(resolverSelectorRegreso("#resumen-regreso"), {
+            title: "Resumen de regreso",
+            description: "Pone en una sola fila a <strong>Zaragoza</strong>, <strong>Lerdo</strong> y <strong>Santa Fe</strong> con su estado actual, rango estimado de espera, <strong>cuántos carros detectó el código</strong> en la captura y su <strong>porcentaje de movimiento</strong>."
+          }),
+          pasoConTarget(resolverSelectorRegreso("#box-grafica-regreso"), {
+            title: "Evolución de regreso",
+            description: "Grafica el historial del análisis visual. Cambia entre <strong>Carros</strong>, <strong>Espera est. (min)</strong> y <strong>Movimiento (%)</strong>, y elige ver <strong>6 h</strong>, <strong>24 h</strong> o <strong>7 días</strong>."
+          }),
+          pasoConTarget(selCamara, {
+            title: "Conteo de carros y movimiento en cámaras",
+            description: "Sobre cada captura pública de los puentes, el código <strong>detecta y cuenta los carros en pantalla y calcula el porcentaje de movimiento</strong> para clasificar si va despejado, fluido, lento o lleno. Baja para ver los demás puentes; esta vista se refresca sola cada 2 minutos."
+          }),
           {
             element: "#btn-tour",
             popover: {
@@ -1878,11 +1834,50 @@
               description: "Este tutorial solo se abre cuando tú lo pides. Puedes volver a tocar el botón dorado <strong>Tutorial</strong> cuando lo necesites."
             }
           }
-        ]
-      });
+        ];
+      };
 
-      driverObjActivo = driverObj;
-      driverObj.drive();
+      const abrirEnPaso = (indice) => {
+        if (driverObjActivo) {
+          const anterior = driverObjActivo;
+          driverObjActivo = null;
+          anterior.destroy();
+        }
+        transicionando = false;
+
+        const d = window.driver.js.driver({
+          showProgress: true,
+          allowClose: true,
+          popoverClass: "mp-tour",
+          nextBtnText: "Siguiente →",
+          prevBtnText: "← Atrás",
+          doneBtnText: "Listo",
+          progressText: "{{current}} de {{total}}",
+          onDestroyed: () => {
+            if (driverObjActivo === d) {
+              driverObjActivo = null;
+              transicionando = false;
+              cancelado = true;
+            }
+          },
+          steps: construirPasos()
+        });
+
+        driverObjActivo = d;
+        d.drive(indice);
+      };
+
+      // Arranca siempre en Juárez → El Paso (paso 1/12)
+      if (direccionActual !== "ida") {
+        document.querySelector('.dir-tab[data-dir="ida"]')?.click();
+        setTimeout(() => {
+          if (cancelado) return;
+          if (chartInstance) chartInstance.resize();
+          abrirEnPaso(0);
+        }, 120);
+      } else {
+        abrirEnPaso(0);
+      }
     }
 
     document.getElementById("btn-tour")?.addEventListener("click", iniciarTutorial);
