@@ -31,6 +31,11 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+      margin-bottom: 2px;
+    }
+    .header-top h1 {
+      margin-bottom: 0;
+      line-height: 1.15;
     }
     .btn-tour {
       background: linear-gradient(135deg, #f2c94c, #d4a017);
@@ -500,14 +505,15 @@
     }
     footer a { color: #58a6ff; text-decoration: none; }
 
-    /* Tema oscuro para los cuadros de texto de Driver.js */
+    /* Tema oscuro y acentos dorados para Driver.js */
     .driver-popover.mp-tour {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: #161b22;
       color: #e6edf3;
       border: 1px solid #d4a017;
       border-radius: 12px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
-      max-width: 310px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+      max-width: 320px;
     }
     .driver-popover.mp-tour .driver-popover-title {
       color: #f2c94c;
@@ -517,7 +523,7 @@
     .driver-popover.mp-tour .driver-popover-description {
       color: #c9d1d9;
       font-size: 13px;
-      line-height: 1.45;
+      line-height: 1.48;
     }
     .driver-popover.mp-tour .driver-popover-progress-text {
       color: #8b949e;
@@ -530,8 +536,11 @@
       text-shadow: none;
       border-radius: 6px;
     }
-    .driver-popover.mp-tour .driver-popover-next-btn,
-    .driver-popover.mp-tour .driver-popover-close-btn-text {
+    .driver-popover.mp-tour .driver-popover-prev-btn:hover {
+      background: #21262d;
+      color: #fff;
+    }
+    .driver-popover.mp-tour .driver-popover-next-btn {
       background: #d4a017;
       color: #161306;
       font-weight: 700;
@@ -539,8 +548,14 @@
       text-shadow: none;
       border-radius: 6px;
     }
+    .driver-popover.mp-tour .driver-popover-next-btn:hover {
+      filter: brightness(1.08);
+    }
     .driver-popover.mp-tour .driver-popover-close-btn {
       color: #8b949e;
+    }
+    .driver-popover.mp-tour .driver-popover-close-btn:hover {
+      color: #fff;
     }
     .driver-popover.mp-tour .driver-popover-arrow-side-left.driver-popover-arrow { border-left-color: #161b22; }
     .driver-popover.mp-tour .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: #161b22; }
@@ -678,6 +693,7 @@
     let carrilActual = "ready";
     let horasRango = 6;
     let chartInstance = null;
+    let driverObjActivo = null;
 
     const PUENTES = [
       { clave: "zaragoza",    nombre: "Zaragoza",    nombreLargo: "Puente Zaragoza (Ysleta)", color: "#2f81f7" },
@@ -1698,12 +1714,53 @@
     function iniciarTutorial() {
       if (!window.driver || !window.driver.js) return;
 
-      // Si está en "El Paso → Juárez", regresa a la pestaña principal para recorrer los elementos
+      if (driverObjActivo) {
+        driverObjActivo.destroy();
+        driverObjActivo = null;
+      }
+
+      // Precarga regreso.json en segundo plano mientras el usuario recorre Juárez → El Paso
+      let cargaRegreso = null;
+      if (!regresoCargado) {
+        cargaRegreso = cargarRegreso();
+      }
+
+      // Siempre inicia el recorrido en Juárez → El Paso
       if (direccionActual !== "ida") {
         document.querySelector('.dir-tab[data-dir="ida"]')?.click();
       }
 
-      const driverObj = window.driver.js.driver({
+      let transicionando = false;
+      let driverObj = null;
+
+      const elementoVisible = (sel) => {
+        const el = document.querySelector(sel);
+        return (el && el.offsetParent !== null && el.getBoundingClientRect().height > 0) ? el : null;
+      };
+
+      const elementoRegreso = (sel) => {
+        return elementoVisible(sel)
+          || elementoVisible("#estado-regreso-vacio")
+          || document.getElementById("panel-regreso");
+      };
+
+      const esperarConTope = (promesa, ms) => Promise.race([
+        promesa,
+        new Promise(resolve => setTimeout(resolve, ms))
+      ]);
+
+      const cambiarAVista = (dir, mover) => {
+        document.querySelector(`.dir-tab[data-dir="${dir}"]`)?.click();
+        setTimeout(() => {
+          transicionando = false;
+          if (dir === "ida" && chartInstance) chartInstance.resize();
+          if (dir === "regreso" && chartRegreso) chartRegreso.resize();
+          if (!driverObj || (typeof driverObj.isActive === "function" && !driverObj.isActive())) return;
+          mover();
+        }, 140);
+      };
+
+      driverObj = window.driver.js.driver({
         showProgress: true,
         allowClose: true,
         popoverClass: "mp-tour",
@@ -1711,73 +1768,120 @@
         prevBtnText: "← Atrás",
         doneBtnText: "Listo",
         progressText: "{{current}} de {{total}}",
+        onDestroyed: () => {
+          driverObjActivo = null;
+          transicionando = false;
+        },
         steps: [
           {
             element: ".dir-tabs",
             popover: {
               title: "Dirección de cruce",
-              description: "Cambia entre <strong>Juárez → El Paso</strong> (tiempos oficiales de CBP) y <strong>El Paso → Juárez</strong> (análisis visual de cámaras públicas cada 15 minutos)."
+              description: "Cambia entre <strong>Juárez → El Paso</strong> (tiempos de CBP) y <strong>El Paso → Juárez</strong> (análisis visual de cámaras públicas cada 15 minutos)."
             }
           },
           {
             element: ".tabs",
             popover: {
               title: "Tipo de carril",
-              description: "Elige qué fila quieres consultar: <strong>Ready Lane</strong>, <strong>SENTRI</strong>, <strong>Normal</strong> o <strong>A pie</strong>."
+              description: "Filtra los tiempos de ida por <strong>Ready Lane</strong>, <strong>SENTRI</strong>, <strong>Normal</strong> o <strong>A pie</strong>. En SENTRI solo se muestran Zaragoza y Santa Fe."
             }
           },
           {
             element: "#grid-puentes",
             popover: {
               title: "Tarjetas de puentes",
-              description: "Cada tarjeta muestra el tiempo de espera actual, hace cuánto se actualizó y las <strong>mejores y peor hora</strong> de la última semana. Toca cualquier puente para seleccionarlo."
+              description: "Muestran el tiempo actual, hace cuánto se actualizó y el ranking (<strong>Mejor 1, 2, 3 y Peor hora</strong>) de la última semana. El borde verde marca el cruce más rápido. Toca cualquier puente para seleccionarlo."
             }
           },
           {
             element: "#box-estado",
             popover: {
               title: "Estado y pronóstico",
-              description: "Indica si el puente seleccionado está fluido, regular o pesado comparado con su promedio, y estima si la fila <strong>puede subir, bajar o mantenerse</strong> en la próxima hora."
+              description: "Compara el puente elegido contra su promedio histórico (Fluido, Regular o Pesado) y estima si la fila <strong>puede subir, bajar o mantenerse</strong> en la próxima hora. Si CBP tarda más de 30 min sin actualizar, aparece un aviso amarillo arriba."
             }
           },
           {
             element: "#selector-puente",
             popover: {
               title: "Selector de puente",
-              description: "También puedes cambiar desde aquí el puente que quieres revisar en el estado, los picos y el resumen semanal."
+              description: "También puedes cambiar desde esta lista el puente mostrado en el estado, la gráfica, los picos y el resumen semanal."
             }
           },
           {
             element: "#panel-ida .grafica-box",
             popover: {
-              title: "Gráfica histórica",
-              description: "Compara todos los puentes a lo largo del tiempo. Usa los botones de arriba para ver las últimas <strong>6 h</strong>, <strong>24 h</strong>, <strong>semana</strong>, <strong>2 meses</strong> o <strong>3 meses</strong>."
+              title: "Gráfica histórica (ida)",
+              description: "Compara los puentes activos a lo largo del tiempo. Usa los botones para ver <strong>6 h</strong>, <strong>24 h</strong>, <strong>Última semana</strong>, <strong>2 meses</strong> o <strong>3 meses</strong>. Las líneas punteadas indican saltos en los datos."
             }
           },
           {
             element: "#panel-ida .picos-box",
             popover: {
               title: "Top 3 picos de la fila",
-              description: "Muestra las 3 horas más cargadas que tuvo este puente y carril durante las últimas 24 horas."
+              description: "Lista las 3 horas más cargadas de las últimas 24 horas para el puente y carril seleccionados."
             }
           },
           {
             element: "#panel-ida .semanal-box",
             popover: {
               title: "Resumen semanal histórico",
-              description: "Compara semana por semana el tiempo más alto (pico), el más bajo y la intensidad de la fila."
+              description: "Compara semana por semana el tiempo más alto (pico), el más bajo y la barra de intensidad. En el siguiente paso cambiamos a <strong>El Paso → Juárez</strong>.",
+              onNextClick: async () => {
+                if (transicionando) return;
+                transicionando = true;
+                if (cargaRegreso) {
+                  await esperarConTope(cargaRegreso, 3500);
+                  cargaRegreso = null;
+                }
+                cambiarAVista("regreso", () => driverObj.moveNext());
+              }
+            }
+          },
+          {
+            element: "#panel-regreso .disclaimer",
+            popover: {
+              title: "El Paso → Juárez (cámaras)",
+              description: "Esta pestaña analiza imágenes de cámaras públicas cada 15 min. Los minutos son un <strong>estimado visual del tramo en cámara</strong>; no incluyen fila previa en El Paso ni aduana en Juárez.",
+              onPrevClick: () => {
+                if (transicionando) return;
+                transicionando = true;
+                cambiarAVista("ida", () => driverObj.movePrevious());
+              }
+            }
+          },
+          {
+            element: () => elementoRegreso("#resumen-regreso"),
+            popover: {
+              title: "Resumen de regreso",
+              description: "Muestra en una sola fila a <strong>Zaragoza</strong>, <strong>Lerdo</strong> y <strong>Santa Fe</strong> con su estado actual, rango estimado de espera, autos detectados y porcentaje de movimiento."
+            }
+          },
+          {
+            element: () => elementoRegreso("#box-grafica-regreso"),
+            popover: {
+              title: "Evolución de regreso",
+              description: "Cambia la gráfica entre <strong>Carros</strong>, <strong>Espera est. (min)</strong> y <strong>Movimiento (%)</strong>, y elige el periodo: <strong>6 h</strong>, <strong>24 h</strong> o <strong>7 días</strong>."
+            }
+          },
+          {
+            element: () => elementoRegreso("#lista-regreso"),
+            popover: {
+              title: "Cámaras en vivo",
+              description: "Muestra la captura más reciente de cada puente, su estado, conteo de autos, movimiento y hace cuánto se tomó. Esta vista se refresca sola cada 2 minutos mientras permanezca abierta."
             }
           },
           {
             element: "#btn-tour",
             popover: {
               title: "Fin del tutorial",
-              description: "Este tutorial solo se abre cuando tú lo pides. Puedes volver a tocar <strong>Tutorial</strong> cuando lo necesites."
+              description: "Este tutorial solo se abre cuando tú lo pides. Puedes volver a tocar el botón dorado <strong>Tutorial</strong> cuando lo necesites."
             }
           }
         ]
       });
 
+      driverObjActivo = driverObj;
       driverObj.drive();
     }
 
