@@ -10916,5 +10916,91 @@
         "kb": 33
       }
     ]
+  },
+  {
+    "fecha": "2026-12-29T03:45:59-07:00",
+    "resumen_puentes": {
+      "zaragoza": {
+        "nombre": "Zaragoza",
+        "carros": 3,
+        "mov_pct": 0.15,
+        "estado": "Lento",
+        "espera_est_min": 23,
+        "espera_rango": "18–29 min"
+      },
+      "lerdo": {
+        "nombre": "Lerdo (Stanton)",
+        "carros": 0,
+        "mov_pct": 11.43,
+        "estado": "Despejado",
+        "espera_est_min": 5,
+        "espera_rango": "3–8 min"
+      },
+      "santafe": {
+        "nombre": "Santa Fe",
+        "carros": 1,
+        "mov_pct": 0.4,
+        "estado": "Despejado",
+        "espera_est_min": 5,
+        "espera_rango": "3–8 min"
+      }
+    },
+    "camaras": [
+      {
+        "clave": "zaragoza_2",
+        "puente": "zaragoza",
+        "nombre": "Zaragoza — Carriles puente peatonal",
+        "estado": "Despejado",
+        "carros": 0,
+        "mov_pct": 0.11,
+        "imagen": "cams_regreso/zaragoza_2.jpg",
+        "detalle": "El Paso → Juárez: carriles izquierdos",
+        "kb": 62
+      },
+      {
+        "clave": "zaragoza_1",
+        "puente": "zaragoza",
+        "nombre": "Zaragoza — Rampa hacia Juárez",
+        "estado": "Lento",
+        "carros": 2,
+        "mov_pct": 0.26,
+        "imagen": "cams_regreso/zaragoza_1.jpg",
+        "detalle": "Tráfico rumbo a Juárez",
+        "kb": 43
+      },
+      {
+        "clave": "zaragoza_3",
+        "puente": "zaragoza",
+        "nombre": "Zaragoza — Caseta El Paso",
+        "estado": "Despejado",
+        "carros": 1,
+        "mov_pct": 0.04,
+        "imagen": "cams_regreso/zaragoza_3.jpg",
+        "detalle": "Aproximación y casetas de salida",
+        "kb": 31
+      },
+      {
+        "clave": "stanton_3",
+        "puente": "lerdo",
+        "nombre": "Lerdo (Stanton) — Bajada a Juárez",
+        "estado": "Despejado",
+        "carros": 0,
+        "mov_pct": 11.43,
+        "imagen": "cams_regreso/stanton_3.jpg",
+        "detalle": "Vista desde El Paso hacia Juárez",
+        "kb": 29
+      },
+      {
+        "clave": "pdn_1",
+        "puente": "santafe",
+        "nombre": "Santa Fe (Paso del Norte)",
+        "estado": "Despejado",
+        "carros": 1,
+        "mov_pct": 0.4,
+        "imagen": "cams_regreso/pdn_1.jpg",
+        "detalle": "Vista vehicular Puente Santa Fe",
+        "kb": 34
+      }
+    ]
   }
 ]
