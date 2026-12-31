@@ -1,0 +1,2744 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0d1117" />
+  <title>Laboratorio Estadístico · Monitor Puentes Juárez</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #0f151d;
+      --border: #30363d;
+      --border-soft: #21262d;
+      --text: #e6edf3;
+      --text-soft: #c9d1d9;
+      --muted: #8b949e;
+      --blue: #58a6ff;
+      --blue-bg: #10253d;
+      --blue-bdr: #1f6feb;
+      --green: #3fb950;
+      --green-bg: #122d1b;
+      --green-bdr: #2ea043;
+      --amber: #e3b341;
+      --amber-bg: #3d2e00;
+      --amber-bdr: #9e6a03;
+      --red: #f85149;
+      --red-bg: #3c1618;
+      --red-bdr: #da3633;
+      --purple: #a371f7;
+      --cyan: #39c5cf;
+      --gold: #f2c94c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      max-width: 920px;
+      margin: 0 auto;
+      line-height: 1.45;
+    }
+
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Cabecera superior */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .btn-back, .btn-refresh, .btn-export {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+    .btn-back:hover, .btn-refresh:hover, .btn-export:hover {
+      background: #21262d;
+      border-color: #484f58;
+      text-decoration: none;
+    }
+    .btn-refresh {
+      background: var(--blue-bg);
+      border-color: var(--blue-bdr);
+      color: var(--blue);
+    }
+    .btn-refresh:active, .btn-export:active, .btn-back:active { transform: scale(0.97); }
+    .topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .hero {
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      font-size: 24px;
+      color: #fff;
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+    .hero-sub {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: #21262d;
+      color: var(--text-soft);
+      white-space: nowrap;
+    }
+    .badge.ok { background: var(--green-bg); border-color: var(--green-bdr); color: var(--green); }
+    .badge.warn { background: var(--amber-bg); border-color: var(--amber-bdr); color: #f2cc60; }
+    .badge.bad { background: var(--red-bg); border-color: var(--red-bdr); color: var(--red); }
+    .badge.info { background: var(--blue-bg); border-color: var(--blue-bdr); color: var(--blue); }
+
+    /* Índice rápido de secciones */
+    .toc-nav {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 14px;
+      scrollbar-width: thin;
+    }
+    .toc-nav a {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .toc-nav a:hover {
+      border-color: var(--blue);
+      color: #fff;
+      text-decoration: none;
+    }
+
+    /* Panel de filtros globales */
+    .filtros-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .filtros-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .filtro-grupo label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .filtro-grupo select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .filtros-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      color: var(--text-soft);
+      font-weight: 600;
+      user-select: none;
+    }
+    .check-label input {
+      accent-color: #1f6feb;
+      width: 15px;
+      height: 15px;
+    }
+
+    /* Bloque Resumen / Paper científico */
+    .paper-abstract {
+      background: linear-gradient(180deg, #131a24 0%, #161b22 100%);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--gold);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .paper-kicker {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+    .paper-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.3;
+      margin-bottom: 10px;
+    }
+    .paper-body {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 14px;
+      color: #d7dee6;
+      line-height: 1.65;
+      text-align: left;
+    }
+    .paper-body strong { color: #fff; }
+    .paper-body code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: rgba(88, 166, 255, 0.12);
+      color: #9ecbff;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .paper-keywords {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 12px;
+      color: var(--muted);
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    .paper-keywords em { color: var(--text-soft); font-style: italic; font-weight: 700; }
+
+    /* Secciones */
+    .seccion {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      scroll-margin-top: 14px;
+    }
+    .seccion-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .seccion h2 {
+      font-size: 16px;
+      color: #fff;
+      margin-bottom: 2px;
+    }
+    .seccion-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* Botones segmentados */
+    .seg-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .seg-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: #1f6feb;
+      border-color: #1f6feb;
+      color: #fff;
+    }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .kpi-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 10px 9px;
+      min-width: 0;
+    }
+    .kpi-lbl {
+      font-size: 10.5px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-size: 19px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.15;
+    }
+    .kpi-val.green { color: var(--green); }
+    .kpi-val.blue { color: var(--blue); }
+    .kpi-val.amber { color: var(--amber); }
+    .kpi-val.red { color: var(--red); }
+    .kpi-sub {
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 3px;
+      line-height: 1.3;
+    }
+
+    /* Tablas */
+    .tabla-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      background: var(--bg);
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 610px;
+    }
+    .data-table th {
+      text-align: left;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 11px;
+      padding: 9px 9px;
+      border-bottom: 1px solid var(--border);
+      background: #111720;
+      white-space: nowrap;
+    }
+    .data-table td {
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border-soft);
+      color: var(--text-soft);
+      white-space: nowrap;
+    }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr.focal-row { background: rgba(31, 111, 235, 0.12); }
+    .dot-puente {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .num { font-variant-numeric: tabular-nums; font-weight: 600; color: #fff; }
+
+    /* Callout de hallazgo */
+    .insight-box {
+      background: #121c2a;
+      border: 1px solid #264875;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--text-soft);
+      line-height: 1.48;
+      margin-top: 10px;
+    }
+    .insight-box strong { color: #fff; }
+
+    /* Mapa de calor 7x24 */
+    .heatmap-scroll {
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: 44px repeat(24, minmax(26px, 1fr));
+      gap: 3px;
+      min-width: 720px;
+      align-items: center;
+    }
+    .hm-corner { font-size: 10px; color: var(--muted); text-align: center; }
+    .hm-hour {
+      font-size: 9.5px;
+      color: var(--muted);
+      text-align: center;
+      padding-bottom: 2px;
+      font-weight: 600;
+    }
+    .hm-day {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-soft);
+      position: sticky;
+      left: 0;
+      background: var(--surface);
+      padding-right: 5px;
+      text-align: right;
+      z-index: 2;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .hm-cell {
+      height: 28px;
+      border-radius: 4px;
+      font-size: 9.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: rgba(255, 255, 255, 0.94);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      transition: transform 0.1s ease, border-color 0.1s ease;
+      font-variant-numeric: tabular-nums;
+    }
+    .hm-cell:hover { transform: scale(1.08); border-color: #fff; z-index: 3; }
+    .hm-cell.active-cell { border: 2px solid var(--gold); z-index: 4; transform: scale(1.05); }
+    .hm-cell.empty {
+      background: var(--bg);
+      color: #484f58;
+      text-shadow: none;
+      border: 1px dashed #21262d;
+    }
+    .hm-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .hm-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hm-bar {
+      width: 140px;
+      height: 9px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #163d2b 0%, #2ea043 28%, #d29922 55%, #db6d28 78%, #f85149 100%);
+      border: 1px solid var(--border);
+    }
+    .hm-detail {
+      margin-top: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 12.5px;
+      color: var(--text-soft);
+    }
+    .hm-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .hm-stat {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+    .hm-stat span { display: block; font-size: 10px; color: var(--muted); }
+    .hm-stat strong { font-size: 13px; color: #fff; }
+
+    /* Contenedores de gráficas */
+    .charts-two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .chart-card {
+      background: var(--bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px;
+      min-width: 0;
+    }
+    .chart-card h3 {
+      font-size: 13.5px;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    .chart-card .chart-note {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .canvas-wrap {
+      position: relative;
+      height: 230px;
+      width: 100%;
+    }
+    .canvas-wrap.tall { height: 260px; }
+
+    /* Boxplot SVG */
+    .boxplot-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+    .boxplot-wrap svg {
+      width: 100%;
+      min-width: 500px;
+      height: auto;
+      display: block;
+    }
+
+    /* Barras de probabilidad (Simulador) */
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: flex-end;
+      margin-bottom: 12px;
+    }
+    .sim-controls .filtro-grupo { min-width: 130px; flex: 1; }
+    .prob-list { display: grid; gap: 8px; margin-top: 8px; }
+    .prob-row {
+      background: var(--bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 9px;
+      padding: 9px 11px;
+    }
+    .prob-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      font-size: 12.5px;
+    }
+    .prob-track {
+      width: 100%;
+      height: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .prob-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .prob-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Lista de anomalías */
+    .anom-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border-soft);
+      border-left: 3px solid var(--red);
+      border-radius: 8px;
+      padding: 9px 11px;
+      margin-bottom: 7px;
+      font-size: 12px;
+    }
+    .anom-item.valle { border-left-color: var(--green); }
+    .anom-item:last-child { margin-bottom: 0; }
+    .anom-title { font-weight: 700; color: #fff; margin-bottom: 2px; }
+    .anom-sub { color: var(--muted); font-size: 11px; }
+    .anom-z { text-align: right; white-space: nowrap; }
+    .anom-z strong { display: block; font-size: 13px; color: var(--red); }
+    .anom-item.valle .anom-z strong { color: var(--green); }
+    .anom-z span { font-size: 10.5px; color: var(--muted); }
+
+    /* Comparador estacional */
+    .comp-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .comp-card {
+      background: var(--bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .comp-card h3 { font-size: 13.5px; color: #fff; margin-bottom: 8px; }
+    .comp-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .comp-side {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+    .comp-side .lbl { font-size: 10.5px; color: var(--muted); font-weight: 700; }
+    .comp-side .big { font-size: 18px; font-weight: 800; color: #fff; margin: 2px 0; }
+    .comp-side .tiny { font-size: 10px; color: var(--muted); }
+
+    /* Fórmulas científicas */
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .formula-card {
+      background: var(--bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px 13px;
+    }
+    .formula-card h3 {
+      font-size: 13px;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+    .formula-eq {
+      font-family: Georgia, "Cambria Math", "Times New Roman", serif;
+      background: #0b1016;
+      border: 1px solid #21262d;
+      border-radius: 7px;
+      padding: 9px 10px;
+      margin: 6px 0 8px;
+      color: #f0f6fc;
+      font-size: 13.5px;
+      text-align: center;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      vertical-align: middle;
+      text-align: center;
+      margin: 0 3px;
+      font-size: 0.9em;
+    }
+    .frac > span:first-child {
+      border-bottom: 1px solid #c9d1d9;
+      padding: 0 4px 1px;
+    }
+    .frac > span:last-child {
+      padding: 1px 4px 0;
+    }
+    .formula-card p {
+      font-size: 11.8px;
+      color: var(--text-soft);
+      line-height: 1.48;
+    }
+    .limites-list {
+      margin-top: 12px;
+      background: #141920;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 12px;
+      color: var(--text-soft);
+      line-height: 1.5;
+    }
+    .limites-list h3 { font-size: 13px; color: #fff; margin-bottom: 6px; }
+    .limites-list ul { padding-left: 18px; }
+    .limites-list li { margin-bottom: 4px; }
+
+    /* Estados vacíos / carga */
+    .estado-msg {
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      border-radius: 9px;
+      padding: 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 18px 0 10px;
+      line-height: 1.6;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1f6feb;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 720px) {
+      body { padding: 12px; }
+      .filtros-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .charts-two, .comp-grid, .formula-grid { grid-template-columns: 1fr; }
+      .hm-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .paper-abstract { padding: 14px 14px; }
+      .paper-title { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="topbar-left">
+      <a class="btn-back" href="index.html">← Monitor</a>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn-export" id="btn-export-csv" type="button">↓ CSV</button>
+      <button class="btn-refresh" id="btn-refresh" type="button">↻ Actualizar datos</button>
+    </div>
+  </div>
+
+  <div class="hero">
+    <h1>Laboratorio Estadístico · Puentes Juárez</h1>
+    <div class="hero-sub">
+      <span id="meta-fuente">Leyendo data.json y regreso.json en vivo...</span>
+      <span class="badge info" id="badge-muestra">Cargando...</span>
+    </div>
+  </div>
+
+  <nav class="toc-nav" aria-label="Secciones">
+    <a href="#sec-resumen">Resumen</a>
+    <a href="#sec-metricas">Métricas y Boxplot</a>
+    <a href="#sec-heatmap">Mapa de calor</a>
+    <a href="#sec-histogramas">Histogramas</a>
+    <a href="#sec-simulador">¿A cuál le apuesto?</a>
+    <a href="#sec-espera">¿Salgo ya o espero?</a>
+    <a href="#sec-domino">Efecto dominó</a>
+    <a href="#sec-anomalias">Anomalías</a>
+    <a href="#sec-auditoria">Auditoría y regreso</a>
+    <a href="#sec-metodologia">Fórmulas</a>
+  </nav>
+
+  <!-- FILTROS GLOBALES -->
+  <section class="filtros-card" aria-label="Filtros de análisis">
+    <div class="filtros-grid">
+      <div class="filtro-grupo">
+        <label for="f-carril">Carril</label>
+        <select id="f-carril">
+          <option value="ready" selected>Ready Lane</option>
+          <option value="sentri">SENTRI</option>
+          <option value="standard">Normal</option>
+          <option value="peatonal">A pie</option>
+        </select>
+      </div>
+      <div class="filtro-grupo">
+        <label for="f-puente">Puente focal</label>
+        <select id="f-puente"></select>
+      </div>
+      <div class="filtro-grupo">
+        <label for="f-ventana">Ventana temporal</label>
+        <select id="f-ventana">
+          <option value="all" selected>Todo el historial</option>
+          <option value="30">Últimos 30 días</option>
+          <option value="14">Últimos 14 días</option>
+          <option value="7">Últimos 7 días</option>
+        </select>
+      </div>
+      <div class="filtro-grupo">
+        <label for="f-dias">Tipo de día</label>
+        <select id="f-dias">
+          <option value="all" selected>Todos (Lun–Dom)</option>
+          <option value="semana">Entre semana (Lun–Vie)</option>
+          <option value="finde">Fin de semana (Sáb–Dom)</option>
+        </select>
+      </div>
+    </div>
+    <div class="filtros-bottom">
+      <label class="check-label">
+        <input type="checkbox" id="f-no-festivos" />
+        Excluir fechas festivas (24, 25, 31 dic y 1 ene)
+      </label>
+      <span id="filtros-resumen">0 registros activos</span>
+    </div>
+  </section>
+
+  <!-- 1. INTRODUCCIÓN TIPO PAPER CIENTÍFICO -->
+  <article class="paper-abstract" id="sec-resumen">
+    <div class="paper-kicker">Nota técnica · Análisis exploratorio automatizado</div>
+    <h2 class="paper-title">Dinámica temporal, dispersión robusta y dependencia inter-puente en los cruces fronterizos Ciudad Juárez–El Paso</h2>
+    <div class="paper-body" id="abstract-texto">
+      Cargando serie temporal de espera vehicular y peatonal desde <code>data.json</code> para estimar estadísticos de orden, asimetría, correlación con desfase y detección robusta de anomalías...
+    </div>
+    <div class="paper-keywords" id="abstract-keywords">
+      <em>Palabras clave:</em> series de tiempo irregulares, estadística robusta (IQR/MAD), correlación cruzada con desfase, colas de espera, anomalías fronterizas.
+    </div>
+  </article>
+
+  <!-- 2. MÉTRICAS ROBUSTAS + COMPARATIVA + BOXPLOT -->
+  <section class="seccion" id="sec-metricas">
+    <div class="seccion-head">
+      <div>
+        <h2 id="titulo-metricas">1. Métricas descriptivas y robustas</h2>
+        <p class="seccion-desc">Medidas de tendencia central, dispersión no paramétrica, forma (asimetría y curtosis) y confiabilidad por puente.</p>
+      </div>
+      <span class="badge" id="badge-focal-n">n = --</span>
+    </div>
+
+    <div class="kpi-grid" id="kpi-grid"></div>
+
+    <h3 style="font-size:13.5px; color:#fff; margin:12px 0 6px;">Comparativa de todos los puentes activos</h3>
+    <div class="tabla-wrap" id="tabla-puentes-wrap"></div>
+
+    <h3 style="font-size:13.5px; color:#fff; margin:14px 0 6px;">Diagrama de caja y bigotes comparativo (P10 · P25 · P50 · P75 · P90)</h3>
+    <p class="seccion-desc" style="margin-bottom:8px;">La caja muestra el 50% típico de las lecturas (IQR). La línea vertical es la mediana (P50), el rombo dorado es la media (μ) y los bigotes cubren del mejor 10% al peor 10%.</p>
+    <div class="boxplot-wrap" id="boxplot-wrap"></div>
+
+    <div class="insight-box" id="insight-metricas"></div>
+  </section>
+
+  <!-- 3. MAPA DE CALOR 7x24 -->
+  <section class="seccion" id="sec-heatmap">
+    <div class="seccion-head">
+      <div>
+        <h2 id="titulo-heatmap">2. Mapa de calor semanal (7 × 24 h)</h2>
+        <p class="seccion-desc">Toca cualquier celda (día × hora) para inspeccionar su distribución exacta y tamaño de muestra.</p>
+      </div>
+    </div>
+
+    <div class="seg-row" id="hm-metricas">
+      <button class="seg-btn active" data-hm="p50" type="button">Mediana (P50)</button>
+      <button class="seg-btn" data-hm="mean" type="button">Media (μ)</button>
+      <button class="seg-btn" data-hm="p90" type="button">Peor caso (P90)</button>
+      <button class="seg-btn" data-hm="iqr" type="button">Volatilidad (IQR)</button>
+    </div>
+
+    <div class="heatmap-scroll">
+      <div class="heatmap-grid" id="heatmap-grid"></div>
+    </div>
+
+    <div class="hm-legend">
+      <div class="hm-bar-wrap">
+        <span id="hm-min-lbl">0 min</span>
+        <div class="hm-bar"></div>
+        <span id="hm-max-lbl">120 min</span>
+      </div>
+      <span id="hm-leyenda-extra">Celdas punteadas = sin lecturas en esa hora</span>
+    </div>
+
+    <div class="hm-detail" id="hm-detail">
+      Toca una celda con color del mapa para ver sus métricas exactas (n, días, P50, P25–P75, P90, mín y máx).
+    </div>
+  </section>
+
+  <!-- 4. HISTOGRAMAS Y CDF -->
+  <section class="seccion" id="sec-histogramas">
+    <div class="seccion-head">
+      <div>
+        <h2 id="titulo-hist">3. Distribución empírica, histogramas y saltos</h2>
+        <p class="seccion-desc">Qué tan frecuentes son los distintos tiempos de espera, probabilidad acumulada de cruzar rápido y qué tanto brinca la fila entre lecturas consecutivas.</p>
+      </div>
+    </div>
+
+    <div class="seg-row">
+      <button class="seg-btn active" data-bin="10" type="button">Bins 10 min</button>
+      <button class="seg-btn" data-bin="5" type="button">Bins 5 min</button>
+      <button class="seg-btn" data-bin="15" type="button">Bins 15 min</button>
+      <span style="width:8px;"></span>
+      <button class="seg-btn active" data-dist-mode="hist" type="button">Histograma</button>
+      <button class="seg-btn" data-dist-mode="cdf" type="button">Acumulada (CDF)</button>
+    </div>
+
+    <div class="charts-two">
+      <div class="chart-card">
+        <h3 id="titulo-chart-dist">Histograma de frecuencias</h3>
+        <div class="chart-note" id="nota-chart-dist">Lecturas agrupadas por rango de minutos.</div>
+        <div class="canvas-wrap"><canvas id="chart-dist"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Histograma de saltos (Δ entre lecturas)</h3>
+        <div class="chart-note">Cambios en minutos entre registros consecutivos (&le; 40 min de diferencia).</div>
+        <div class="canvas-wrap"><canvas id="chart-delta"></canvas></div>
+      </div>
+    </div>
+
+    <div class="insight-box" id="insight-dist"></div>
+  </section>
+
+  <!-- 5. SIMULADOR: ¿A CUÁL LE APUESTO? -->
+  <section class="seccion" id="sec-simulador">
+    <div class="seccion-head">
+      <div>
+        <h2>4. Probabilidad empírica: «¿A cuál le apuesto?»</h2>
+        <p class="seccion-desc">En lecturas simultáneas dentro de la ventana elegida, calcula con qué porcentaje ganó cada puente el tiempo más bajo.</p>
+      </div>
+      <span class="badge" id="badge-sim-n">n = --</span>
+    </div>
+
+    <div class="sim-controls">
+      <div class="filtro-grupo">
+        <label for="sim-dia">Día objetivo</label>
+        <select id="sim-dia">
+          <option value="all">Cualquier día</option>
+          <option value="semana">Entre semana (Lun–Vie)</option>
+          <option value="finde">Fin de semana (Sáb–Dom)</option>
+          <option value="1">Lunes</option>
+          <option value="2">Martes</option>
+          <option value="3">Miércoles</option>
+          <option value="4">Jueves</option>
+          <option value="5">Viernes</option>
+          <option value="6">Sábado</option>
+          <option value="0">Domingo</option>
+        </select>
+      </div>
+      <div class="filtro-grupo">
+        <label for="sim-hora">Hora (0–23)</label>
+        <select id="sim-hora"></select>
+      </div>
+      <div class="filtro-grupo">
+        <label for="sim-tol">Margen horario</label>
+        <select id="sim-tol">
+          <option value="0">Exacta (±0 h)</option>
+          <option value="1" selected>±1 hora</option>
+          <option value="2">±2 horas</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="sim-resultado"></div>
+  </section>
+
+  <!-- 6. VELOCIDAD Y COSTO DE OPORTUNIDAD -->
+  <section class="seccion" id="sec-espera">
+    <div class="seccion-head">
+      <div>
+        <h2 id="titulo-espera">5. Velocidad de llenado y «¿Salgo ya o me espero?»</h2>
+        <p class="seccion-desc">Derivada discreta del perfil horario (dW/dt en min/h) y curva esperada a +30 min, +1 h, +2 h y +3 h a partir de la hora elegida en el simulador.</p>
+      </div>
+    </div>
+
+    <div class="charts-two">
+      <div class="chart-card">
+        <h3>Velocidad de cambio por hora (dW/dt)</h3>
+        <div class="chart-note">Rojo = la fila se está llenando rápido; verde = se está desahogando.</div>
+        <div class="canvas-wrap"><canvas id="chart-slope"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3 id="titulo-opp">Trayectoria desde la hora elegida</h3>
+        <div class="chart-note">Mediana histórica (P50) y banda intercuartílica (P25–P75).</div>
+        <div class="canvas-wrap"><canvas id="chart-opp"></canvas></div>
+      </div>
+    </div>
+
+    <div class="insight-box" id="insight-espera"></div>
+  </section>
+
+  <!-- 7. EFECTO DOMINÓ Y AUTOCORRELACIÓN -->
+  <section class="seccion" id="sec-domino">
+    <div class="seccion-head">
+      <div>
+        <h2>6. Efecto dominó (lag correlation) y autocorrelación (ACF)</h2>
+        <p class="seccion-desc">Series remuestreadas a bloques uniformes de 15 min para medir si un puente adelanta a otro y cuántas horas persiste una saturación.</p>
+      </div>
+    </div>
+
+    <div class="sim-controls">
+      <div class="filtro-grupo">
+        <label for="lag-x">Puente líder (X)</label>
+        <select id="lag-x"></select>
+      </div>
+      <div class="filtro-grupo">
+        <label for="lag-y">Puente seguidor (Y)</label>
+        <select id="lag-y"></select>
+      </div>
+    </div>
+
+    <div class="charts-two">
+      <div class="chart-card">
+        <h3>Correlación cruzada r(τ) entre X e Y</h3>
+        <div class="chart-note">τ &gt; 0 significa que X se mueve primero y Y reacciona τ min después.</div>
+        <div class="canvas-wrap"><canvas id="chart-lag"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3 id="titulo-acf">Autocorrelación (ACF) del puente focal</h3>
+        <div class="chart-note">Líneas punteadas = banda aproximada de ruido blanco (±1.96/√n).</div>
+        <div class="canvas-wrap"><canvas id="chart-acf"></canvas></div>
+      </div>
+    </div>
+
+    <div class="insight-box" id="insight-domino"></div>
+  </section>
+
+  <!-- 8. ANOMALÍAS Y COMPARADOR ESTACIONAL -->
+  <section class="seccion" id="sec-anomalias">
+    <div class="seccion-head">
+      <div>
+        <h2 id="titulo-anom">7. Detector de anomalías (Z-score robusto) y contrastes</h2>
+        <p class="seccion-desc">Identifica lecturas muy por encima o por debajo de lo típico en su mismo horario usando MAD modificado de Iglewicz–Hoaglin.</p>
+      </div>
+      <div class="seg-row" style="margin-bottom:0;" id="anom-umbral">
+        <button class="seg-btn" data-z="2.5" type="button">|M| &gt; 2.5</button>
+        <button class="seg-btn" data-z="3.0" type="button">|M| &gt; 3.0</button>
+        <button class="seg-btn active" data-z="3.5" type="button">|M| &gt; 3.5</button>
+      </div>
+    </div>
+
+    <div id="lista-anomalias"></div>
+
+    <h3 style="font-size:13.5px; color:#fff; margin:16px 0 8px;">Pruebas de contraste no paramétricas (U de Mann–Whitney)</h3>
+    <div class="comp-grid" id="comp-grid"></div>
+  </section>
+
+  <!-- 9. AUDITORÍA CBP Y CRUCE IDA <-> REGRESO -->
+  <section class="seccion" id="sec-auditoria">
+    <div class="seccion-head">
+      <div>
+        <h2>8. Auditoría de datos CBP y cruce con regreso</h2>
+        <p class="seccion-desc">Disponibilidad por puerto, huecos de reporte, valores repetidos consecutivos («congelamientos») y relación preliminar con cámaras norte → sur.</p>
+      </div>
+    </div>
+
+    <div class="kpi-grid" id="audit-kpis"></div>
+    <div class="tabla-wrap" id="tabla-audit-wrap" style="margin-bottom:12px;"></div>
+
+    <h3 style="font-size:13.5px; color:#fff; margin:10px 0 6px;">Cruce Ida (CBP) ↔ Regreso (cámaras visuales en <code>regreso.json</code>)</h3>
+    <div id="regreso-corr-wrap"></div>
+  </section>
+
+  <!-- 10. EXPLICACIÓN CON FÓRMULAS Y BASE CIENTÍFICA -->
+  <section class="seccion" id="sec-metodologia">
+    <div class="seccion-head">
+      <div>
+        <h2>9. Metodología, fórmulas y base científica</h2>
+        <p class="seccion-desc">Todos los cálculos se ejecutan localmente en tu navegador cada vez que abres o actualizas esta página, leyendo directamente los JSON históricos.</p>
+      </div>
+    </div>
+
+    <div class="formula-grid">
+      <div class="formula-card">
+        <h3>1. Percentiles y dispersión robusta (Tukey)</h3>
+        <div class="formula-eq">
+          IQR = P<sub>75</sub> &minus; P<sub>25</sub> &nbsp;&nbsp;|&nbsp;&nbsp; MAD = mediana(|x<sub>i</sub> &minus; x&#771;|)
+        </div>
+        <p>Los tiempos de espera fronterizos tienen colas largas a la derecha (pocos picos extremos que jalan la media hacia arriba). La mediana (P<sub>50</sub>), el IQR y la desviación absoluta mediana (MAD) resumen el comportamiento típico sin distorsionarse por incidentes aislados. Los percentiles usan interpolación lineal tipo R-7.</p>
+      </div>
+
+      <div class="formula-card">
+        <h3>2. Asimetría y curtosis muestral ajustada</h3>
+        <div class="formula-eq">
+          g<sub>1</sub> = <span class="frac"><span>n</span><span>(n&minus;1)(n&minus;2)</span></span> &sum; (<span class="frac"><span>x<sub>i</sub> &minus; x&#772;</span><span>s</span></span>)<sup>3</sup>
+        </div>
+        <p>Una asimetría positiva (g<sub>1</sub> &gt; 0.5) confirma colas pesadas de retraso (es más fácil hacer mucho más del promedio que mucho menos). La curtosis excesiva g<sub>2</sub> mide qué tan propensa es la fila a picos abruptos respecto a una campana normal (g<sub>2</sub> = 0). El coeficiente de variación CV = s / x&#772; permite comparar volatilidad relativa entre puentes.</p>
+      </div>
+
+      <div class="formula-card">
+        <h3>3. Distribución acumulada empírica (CDF)</h3>
+        <div class="formula-eq">
+          F&#770;<sub>n</sub>(x) = <span class="frac"><span>1</span><span>n</span></span> &sum; <b>1</b>{x<sub>i</sub> &le; x}
+        </div>
+        <p>Estima la probabilidad directa de cruzar en <em>x minutos o menos</em> sin asumir normalidad ni una forma paramétrica previa. Es la forma más honesta de responder «¿qué chance tengo de hacer menos de 30 min?».</p>
+      </div>
+
+      <div class="formula-card">
+        <h3>4. Correlación cruzada con desfase (lag τ)</h3>
+        <div class="formula-eq">
+          r<sub>XY</sub>(τ) = <span class="frac"><span>&sum; (X<sub>t</sub> &minus; X&#772;)(Y<sub>t+τ</sub> &minus; Y&#772;)</span><span>&radic;[&sum;(X<sub>t</sub> &minus; X&#772;)<sup>2</sup> &sum;(Y<sub>t+τ</sub> &minus; Y&#772;)<sup>2</sup>]</span></span>
+        </div>
+        <p>Antes de correlacionar se agrupan los datos en bloques uniformes de 15 min para no sesgar los desfases por intervalos irregulares. Si el máximo de r<sub>XY</sub>(τ) ocurre en τ &gt; 0, el puente X antecede los cambios de Y por τ minutos. El estadístico t = r&radic;[(n&minus;2)/(1&minus;r<sup>2</sup>)] da un p-valor aproximado, aunque la autocorrelación serial tiende a sobreestimar su significancia real.</p>
+      </div>
+
+      <div class="formula-card">
+        <h3>5. Autocorrelación (ACF) y persistencia</h3>
+        <div class="formula-eq">
+          r<sub>k</sub> = corr(X<sub>t</sub>, X<sub>t+k</sub>) &nbsp;&nbsp;|&nbsp;&nbsp; banda 95% &approx; &plusmn;<span class="frac"><span>1.96</span><span>&radic;n<sub>k</sub></span></span>
+        </div>
+        <p>Mide cuánta «memoria» tiene la fila al paso de k bloques de 15 min. Valores altos en 1–3 h indican que la congestión se sostiene en mesetas; un repunte alrededor de 24 h refleja la periodicidad diaria del cruce (ciclo circadiano urbano).</p>
+      </div>
+
+      <div class="formula-card">
+        <h3>6. Z-score robusto modificado (Iglewicz–Hoaglin)</h3>
+        <div class="formula-eq">
+          M<sub>i</sub> = <span class="frac"><span>0.6745 &middot; (x<sub>i</sub> &minus; x&#771;<sub>slot</sub>)</span><span>MAD<sub>slot</sub></span></span>
+        </div>
+        <p>Cada lectura se compara contra la mediana de su mismo horario (ventana circular &plusmn;1 h). Cuando MAD = 0 (común con redondeos de 5 min), se emplea el respaldo clásico (x<sub>i</sub> &minus; x&#771;) / (1.2533 &middot; MeanAD). Por convención, |M<sub>i</sub>| &gt; 3.5 señala una anomalía extrema (cierre parcial, accidente, falla o día atípico).</p>
+      </div>
+
+      <div class="formula-card">
+        <h3>7. Derivada discreta y probabilidad condicional</h3>
+        <div class="formula-eq">
+          <span class="frac"><span>dW</span><span>dt</span></span> &approx; <span class="frac"><span>W&#771;(h+1) &minus; W&#771;(h&minus;1)</span><span>2</span></span> &nbsp;&nbsp;|&nbsp;&nbsp; P(A | s) = <span class="frac"><span>victorias<sub>A</sub>(s)</span><span>n<sub>pares</sub>(s)</span></span>
+        </div>
+        <p>La diferencia central sobre el perfil horario suavizado estima la velocidad de llenado o desahogo (en min/h). La probabilidad condicional empírica evalúa únicamente lecturas simultáneas en la misma fecha-hora donde al menos dos puentes reportaron dato.</p>
+      </div>
+
+      <div class="formula-card">
+        <h3>8. Prueba U de Mann–Whitney (contrastes)</h3>
+        <div class="formula-eq">
+          U<sub>1</sub> = R<sub>1</sub> &minus; <span class="frac"><span>n<sub>1</sub>(n<sub>1</sub>+1)</span><span>2</span></span> &nbsp;&nbsp;|&nbsp;&nbsp; z = <span class="frac"><span>|U<sub>1</sub> &minus; n<sub>1</sub>n<sub>2</sub>/2| &minus; 0.5</span><span>&sigma;<sub>U, empates</sub></span></span>
+        </div>
+        <p>Alternativa no paramétrica a la prueba t para comparar dos grupos con distribuciones asimétricas (entre semana vs. fin de semana, y días festivos decembrinos vs. regulares). Incluye corrección por empates y continuidad para calcular el p-valor bilateral.</p>
+      </div>
+    </div>
+
+    <div class="limites-list">
+      <h3>Limitaciones metodológicas y lectura responsable</h3>
+      <ul>
+        <li><strong>Estacionalidad y tamaño de muestra:</strong> si el rango cubierto es corto (&lt; 14 días) o incluye finales de diciembre (24–31 dic, 1 ene), los promedios y mejores horas están sesgados por vacaciones y compras festivas. Usa el filtro de fechas festivas en cuanto exista enero–febrero para contrastar.</li>
+        <li><strong>Dependencia serial:</strong> las lecturas cada ~15 min no son independientes entre sí (una fila larga suele seguir larga en el siguiente corte), por lo que los p-valores nominales de r(τ) y de Mann–Whitney son orientativos y deben leerse junto con el tamaño del efecto (Δ min, r, IQR).</li>
+        <li><strong>Datos censurados / congelados de CBP:</strong> los reportes públicos de bwt.cbp.gov suelen redondearse a múltiplos de 5 min y ocasionalmente se repiten sin actualizar o se ausentan; por ello se incluye la sección de auditoría.</li>
+        <li><strong>Cruce con regreso:</strong> los minutos de <code>regreso.json</code> estiman únicamente el tramo visible en cámara pública (norte → sur), sin incluir fila previa en El Paso ni aduana mexicana.</li>
+        <li><strong>Referencias clásicas:</strong> Tukey (1977), <em>Exploratory Data Analysis</em> (IQR/boxplots); Iglewicz &amp; Hoaglin (1993), <em>How to Detect and Handle Outliers</em> (MAD modificado); Box, Jenkins &amp; Reinsel (ACF/series temporales); Mann &amp; Whitney (1947), <em>On a Test of Whether one of Two Random Variables is Stochastically Larger than the Other</em>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    Laboratorio Estadístico · Monitor Puentes Juárez · Sin fines de lucro<br />
+    Datos: CBP Border Wait Times &amp; Puentes Fronterizos · <a href="index.html">Volver al monitor</a> · <a href="privacidad.html">Privacidad</a>
+  </footer>
+
+  <div class="toast" id="toast">Datos actualizados</div>
+
+  <script>
+    const PUENTES = [
+      { clave: "zaragoza",    nombre: "Zaragoza",    largo: "Zaragoza (Ysleta)",         color: "#2f81f7" },
+      { clave: "libre",       nombre: "Libre",       largo: "Libre (Córdova)",           color: "#3fb950" },
+      { clave: "santafe",     nombre: "Santa Fe",    largo: "Santa Fe (Paso del Norte)", color: "#f78166" },
+      { clave: "stanton",     nombre: "Stanton",     largo: "Stanton (Lerdo)",           color: "#a371f7" },
+      { clave: "santateresa", nombre: "Sta. Teresa", largo: "Sta. Teresa (San Jerónimo)", color: "#e3b341" },
+      { clave: "tornillo",    nombre: "Tornillo",    largo: "Tornillo (Guadalupe)",      color: "#39c5cf" },
+    ];
+
+    const CARRILES_TXT = {
+      ready: "Ready Lane",
+      sentri: "SENTRI",
+      standard: "Normal",
+      peatonal: "A pie"
+    };
+
+    const DIAS_CORTO = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+    const DIAS_LARGO = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+    const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0]; // Lun -> Dom
+
+    const FECHAS_FESTIVAS_MD = new Set(["12-24", "12-25", "12-31", "01-01"]);
+
+    let rawData = [];
+    let rawRegreso = [];
+    let hmMetric = "p50";
+    let histBin = 10;
+    let distMode = "hist";
+    let anomThreshold = 3.5;
+    let selectedCell = null; // { day, hour }
+
+    const charts = {};
+
+    /* ========================= UTILIDADES ESTADÍSTICAS ========================= */
+    function isNum(v) { return v !== null && v !== undefined && Number.isFinite(Number(v)); }
+
+    function obtenerMinutos(reg, puenteClave, carrilClave) {
+      let val = reg?.puentes?.[puenteClave]?.[carrilClave]?.minutos;
+      if (carrilClave === "sentri" && puenteClave === "santafe" && !isNum(val)) {
+        val = reg?.puentes?.stanton?.sentri?.minutos;
+      }
+      return isNum(val) ? Number(val) : null;
+    }
+
+    function puentesActivosPorCarril(carril) {
+      return carril === "sentri"
+        ? PUENTES.filter(p => p.clave === "zaragoza" || p.clave === "santafe")
+        : PUENTES;
+    }
+
+    function fmtNum(v, dec = 1) {
+      if (v === null || v === undefined || !Number.isFinite(v)) return "--";
+      return v.toFixed(dec);
+    }
+
+    function fmtHoraCorta(h) {
+      const hh = ((h % 24) + 24) % 24;
+      if (hh === 0) return "12 a.m.";
+      if (hh < 12) return `${hh} a.m.`;
+      if (hh === 12) return "12 p.m.";
+      return `${hh - 12} p.m.`;
+    }
+
+    function fmtFechaCorta(d) {
+      if (!(d instanceof Date) || isNaN(d)) return "--";
+      return d.toLocaleDateString("es-MX", { day: "2-digit", month: "short" }) + " " +
+        d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hour12: true });
+    }
+
+    function mdKey(d) {
+      return `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function dayKey(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function sortAsc(arr) { return [...arr].sort((a, b) => a - b); }
+
+    function quantileSorted(sorted, p) {
+      if (!sorted.length) return null;
+      const idx = (p / 100) * (sorted.length - 1);
+      const lo = Math.floor(idx);
+      const hi = Math.ceil(idx);
+      return lo === hi ? sorted[lo] : sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+    }
+
+    function mean(arr) {
+      if (!arr.length) return null;
+      return arr.reduce((a, b) => a + b, 0) / arr.length;
+    }
+
+    function median(arr) {
+      if (!arr.length) return null;
+      return quantileSorted(sortAsc(arr), 50);
+    }
+
+    function calcMAD(arr, med = null) {
+      if (!arr.length) return null;
+      const m = med !== null ? med : median(arr);
+      const absDevs = arr.map(v => Math.abs(v - m));
+      return median(absDevs);
+    }
+
+    function calcMeanAD(arr, med = null) {
+      if (!arr.length) return null;
+      const m = med !== null ? med : median(arr);
+      return mean(arr.map(v => Math.abs(v - m)));
+    }
+
+    function calcStats(arr) {
+      const n = arr.length;
+      if (!n) return null;
+      const sArr = sortAsc(arr);
+      const mu = mean(sArr);
+      const p10 = quantileSorted(sArr, 10);
+      const p25 = quantileSorted(sArr, 25);
+      const p50 = quantileSorted(sArr, 50);
+      const p75 = quantileSorted(sArr, 75);
+      const p90 = quantileSorted(sArr, 90);
+      const p95 = quantileSorted(sArr, 95);
+      const iqr = p75 - p25;
+      const mad = calcMAD(sArr, p50);
+      const meanAD = calcMeanAD(sArr, p50);
+
+      let std = null;
+      if (n >= 2) {
+        const varS = sArr.reduce((acc, v) => acc + (v - mu) ** 2, 0) / (n - 1);
+        std = Math.sqrt(varS);
+      }
+
+      let skew = null;
+      if (n >= 3 && std && std > 0) {
+        const m3 = sArr.reduce((acc, v) => acc + ((v - mu) / std) ** 3, 0);
+        skew = (n / ((n - 1) * (n - 2))) * m3;
+      }
+
+      let kurt = null;
+      if (n >= 4 && std && std > 0) {
+        const m4 = sArr.reduce((acc, v) => acc + ((v - mu) / std) ** 4, 0);
+        kurt = ((n * (n + 1)) / ((n - 1) * (n - 2) * (n - 3))) * m4 - (3 * (n - 1) ** 2) / ((n - 2) * (n - 3));
+      }
+
+      const cv = (std !== null && mu > 0) ? (std / mu) : null;
+      return {
+        n, min: sArr[0], max: sArr[n - 1], mean: mu, std, cv,
+        p10, p25, p50, p75, p90, p95, iqr, mad, meanAD, skew, kurt
+      };
+    }
+
+    function pearson(xs, ys) {
+      const n = xs.length;
+      if (n < 3 || n !== ys.length) return { r: null, n, p: null, t: null };
+      const mx = mean(xs), my = mean(ys);
+      let num = 0, dx2 = 0, dy2 = 0;
+      for (let i = 0; i < n; i++) {
+        const dx = xs[i] - mx;
+        const dy = ys[i] - my;
+        num += dx * dy;
+        dx2 += dx * dx;
+        dy2 += dy * dy;
+      }
+      if (dx2 <= 0 || dy2 <= 0) return { r: null, n, p: null, t: null };
+      const r = num / Math.sqrt(dx2 * dy2);
+      const r2 = Math.min(r * r, 0.9999999);
+      const t = Math.abs(r) * Math.sqrt((n - 2) / (1 - r2));
+      const p = pFromT(t, n - 2);
+      return { r, n, t, p };
+    }
+
+    /* Funciones matemáticas especiales para p-valores precisos */
+    function erfc(x) {
+      const z = Math.abs(x);
+      const t = 1 / (1 + 0.5 * z);
+      const ans = t * Math.exp(
+        -z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 +
+        t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 +
+        t * (-0.82215223 + t * 0.17087277))))))))
+      );
+      return x >= 0 ? ans : 2 - ans;
+    }
+
+    function logGamma(z) {
+      const p = [
+        676.5203681218851, -1259.1392167224028, 771.32342877765313,
+        -176.61502916214059, 12.507343278686905, -0.13857109526572012,
+        9.9843695780195716e-6, 1.5056327351493116e-7
+      ];
+      if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+      z -= 1;
+      let x = 0.99999999999980993;
+      for (let i = 0; i < p.length; i++) x += p[i] / (z + i + 1);
+      const t = z + p.length - 0.5;
+      return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+    }
+
+    function betacf(a, b, x) {
+      const MAXIT = 100, EPS = 3e-7, FPMIN = 1e-30;
+      const qab = a + b, qap = a + 1, qam = a - 1;
+      let c = 1, d = 1 - qab * x / qap;
+      if (Math.abs(d) < FPMIN) d = FPMIN;
+      d = 1 / d;
+      let h = d;
+      for (let m = 1; m <= MAXIT; m++) {
+        const m2 = 2 * m;
+        let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+        d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+        c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+        d = 1 / d; h *= d * c;
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+        d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+        c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+        d = 1 / d;
+        const del = d * c;
+        h *= del;
+        if (Math.abs(del - 1) < EPS) break;
+      }
+      return h;
+    }
+
+    function betai(a, b, x) {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      const bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+      if (x < (a + 1) / (a + b + 2)) return bt * betacf(a, b, x) / a;
+      return 1 - bt * betacf(b, a, 1 - x) / b;
+    }
+
+    function pFromT(tAbs, df) {
+      if (df <= 0 || !Number.isFinite(tAbs)) return null;
+      const x = df / (df + tAbs * tAbs);
+      return Math.min(1, Math.max(0, betai(0.5 * df, 0.5, x)));
+    }
+
+    function mannWhitney(a, b) {
+      const n1 = a.length, n2 = b.length;
+      if (n1 < 3 || n2 < 3) return null;
+      const comb = [];
+      for (const v of a) comb.push({ v, g: 1 });
+      for (const v of b) comb.push({ v, g: 2 });
+      comb.sort((x, y) => x.v - y.v);
+      const N = n1 + n2;
+      let R1 = 0, tieSum = 0;
+      let i = 0;
+      while (i < N) {
+        let j = i;
+        while (j < N && comb[j].v === comb[i].v) j++;
+        const avgRank = (i + 1 + j) / 2;
+        const t = j - i;
+        if (t > 1) tieSum += t * t * t - t;
+        for (let k = i; k < j; k++) {
+          if (comb[k].g === 1) R1 += avgRank;
+        }
+        i = j;
+      }
+      const U1 = R1 - (n1 * (n1 + 1)) / 2;
+      const muU = (n1 * n2) / 2;
+      const varU = (n1 * n2 / 12) * ((N + 1) - tieSum / (N * (N - 1)));
+      if (varU <= 0) return { U: U1, z: 0, p: 1, medA: median(a), medB: median(b), n1, n2 };
+      const z = (Math.abs(U1 - muU) - 0.5) / Math.sqrt(varU);
+      const p = erfc(Math.max(0, z) / Math.SQRT2);
+      return { U: U1, z, p, medA: median(a), medB: median(b), n1, n2 };
+    }
+
+    function fmtP(p) {
+      if (p === null || p === undefined || !Number.isFinite(p)) return "--";
+      if (p < 0.0001) return "< 0.0001";
+      if (p < 0.001) return "< 0.001";
+      return p.toFixed(3);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    function destroyChart(key) {
+      if (charts[key]) {
+        charts[key].destroy();
+        charts[key] = null;
+      }
+    }
+
+    /* ========================= FILTRADO Y SELECTORES ========================= */
+    function filtrarRegistros() {
+      const ventana = document.getElementById("f-ventana").value;
+      const dias = document.getElementById("f-dias").value;
+      const noFestivos = document.getElementById("f-no-festivos").checked;
+
+      let maxMs = 0;
+      for (const r of rawData) {
+        if (r._t > maxMs) maxMs = r._t;
+      }
+      const cutoff = ventana === "all" ? 0 : maxMs - Number(ventana) * 86400000;
+
+      return rawData.filter(r => {
+        if (r._t < cutoff) return false;
+        if (dias === "semana" && (r._day === 0 || r._day === 6)) return false;
+        if (dias === "finde" && r._day !== 0 && r._day !== 6) return false;
+        if (noFestivos && FECHAS_FESTIVAS_MD.has(r._md)) return false;
+        return true;
+      });
+    }
+
+    function poblarSelectoresPuentes(carril) {
+      const activos = puentesActivosPorCarril(carril);
+      const syncSel = (id, preferido) => {
+        const el = document.getElementById(id);
+        const prev = el.value;
+        el.innerHTML = activos.map(p => `<option value="${p.clave}">${p.largo}</option>`).join("");
+        if (activos.some(p => p.clave === prev)) el.value = prev;
+        else if (activos.some(p => p.clave === preferido)) el.value = preferido;
+        else el.value = activos[0].clave;
+      };
+      syncSel("f-puente", "zaragoza");
+      syncSel("lag-x", "zaragoza");
+      syncSel("lag-y", activos.length > 1 ? activos[1].clave : activos[0].clave);
+      if (document.getElementById("lag-x").value === document.getElementById("lag-y").value && activos.length > 1) {
+        document.getElementById("lag-y").value = activos.find(p => p.clave !== document.getElementById("lag-x").value).clave;
+      }
+    }
+
+    function poblarSelectHoras() {
+      const el = document.getElementById("sim-hora");
+      const curHour = new Date().getHours();
+      el.innerHTML = Array.from({ length: 24 }, (_, h) =>
+        `<option value="${h}"${h === curHour ? " selected" : ""}>${fmtHoraCorta(h)} (${String(h).padStart(2, "0")}:00)</option>`
+      ).join("");
+    }
+
+    /* ========================= BINNING 15 MIN ========================= */
+    function buildBuckets15(records, carril, puenteClave) {
+      const map = new Map();
+      const sums = new Map();
+      for (const r of records) {
+        const v = obtenerMinutos(r, puenteClave, carril);
+        if (v === null) continue;
+        const b = Math.round(r._t / 900000);
+        const prev = sums.get(b) || { s: 0, c: 0 };
+        prev.s += v; prev.c += 1;
+        sums.set(b, prev);
+      }
+      for (const [b, o] of sums.entries()) map.set(b, o.s / o.c);
+      return map;
+    }
+
+    function computeBestLag(records, carril, px, py) {
+      const mx = buildBuckets15(records, carril, px);
+      const my = buildBuckets15(records, carril, py);
+      const lags = [];
+      for (let step = -12; step <= 12; step++) {
+        const xs = [], ys = [];
+        for (const [b, vx] of mx.entries()) {
+          const vy = my.get(b + step);
+          if (vy !== undefined) { xs.push(vx); ys.push(vy); }
+        }
+        const res = xs.length >= 12 ? pearson(xs, ys) : { r: null, n: xs.length, p: null };
+        lags.push({ step, min: step * 15, r: res.r, n: res.n, p: res.p });
+      }
+      let best = null;
+      for (const l of lags) {
+        if (l.r !== null && (!best || Math.abs(l.r) > Math.abs(best.r))) best = l;
+      }
+      return { lags, best };
+    }
+
+    function computeAnomalies(records, carril, puenteClave, threshold) {
+      const pts = [];
+      for (const r of records) {
+        const v = obtenerMinutos(r, puenteClave, carril);
+        if (v === null) continue;
+        pts.push({ d: r._d, t: r._t, hour: r._hour, day: r._day, isFinde: r._day === 0 || r._day === 6, v });
+      }
+      if (pts.length < 15) return [];
+
+      // Perfil base por tipo de día + hora (±1h circular); si hay pocos datos, usa solo hora (±1h)
+      const diffCircH = (a, b) => Math.min(Math.abs(a - b), 24 - Math.abs(a - b));
+      const slotCache = new Map();
+      const getSlot = (isFinde, h) => {
+        const key = `${isFinde ? 1 : 0}_${h}`;
+        if (slotCache.has(key)) return slotCache.get(key);
+        let pool = pts.filter(p => p.isFinde === isFinde && diffCircH(p.hour, h) <= 1).map(p => p.v);
+        let label = isFinde ? "fin de semana" : "entre semana";
+        if (pool.length < 8) {
+          pool = pts.filter(p => diffCircH(p.hour, h) <= 1).map(p => p.v);
+          label = "todos los días";
+        }
+        const med = median(pool);
+        const mad = calcMAD(pool, med);
+        const meanAD = calcMeanAD(pool, med);
+        const obj = { med, mad, meanAD, n: pool.length, label };
+        slotCache.set(key, obj);
+        return obj;
+      };
+
+      const outliers = [];
+      for (const p of pts) {
+        const sl = getSlot(p.isFinde, p.hour);
+        if (sl.n < 6 || sl.med === null) continue;
+        let z = 0;
+        let metodo = "MAD";
+        if (sl.mad > 0) {
+          z = (0.6745 * (p.v - sl.med)) / sl.mad;
+        } else if (sl.meanAD > 0) {
+          z = (p.v - sl.med) / (1.253314 * sl.meanAD);
+          metodo = "MeanAD";
+        } else {
+          continue;
+        }
+        if (Math.abs(z) > threshold && Math.abs(p.v - sl.med) >= 10) {
+          outliers.push({
+            ...p, expected: sl.med, slotN: sl.n, slotLabel: sl.label, z, diff: p.v - sl.med, metodo
+          });
+        }
+      }
+      outliers.sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
+      return outliers;
+    }
+
+    /* ========================= RENDER PRINCIPAL ========================= */
+    function renderAll() {
+      const carril = document.getElementById("f-carril").value;
+      const activos = puentesActivosPorCarril(carril);
+      const focalClave = document.getElementById("f-puente").value;
+      const focal = activos.find(p => p.clave === focalClave) || activos[0];
+      const filtered = filtrarRegistros();
+
+      // Badge global de muestra
+      const uniqueDays = new Set(rawData.map(r => dayKey(r._d))).size;
+      const filteredDays = new Set(filtered.map(r => dayKey(r._d))).size;
+      const badge = document.getElementById("badge-muestra");
+      if (uniqueDays < 14) {
+        badge.className = "badge warn";
+        badge.textContent = `Muestra corta (${uniqueDays} días · posible sesgo estacional)`;
+      } else if (uniqueDays < 30) {
+        badge.className = "badge info";
+        badge.textContent = `En consolidación (${uniqueDays} días)`;
+      } else {
+        badge.className = "badge ok";
+        badge.textContent = `Muestra robusta (${uniqueDays} días)`;
+      }
+
+      document.getElementById("filtros-resumen").textContent =
+        `${filtered.length} de ${rawData.length} registros · ${filteredDays} día(s) distintos`;
+
+      // Extraer series
+      const statsMap = {};
+      const seriesMap = {};
+      for (const p of activos) {
+        const vals = filtered.map(r => obtenerMinutos(r, p.clave, carril)).filter(v => v !== null);
+        seriesMap[p.clave] = vals;
+        statsMap[p.clave] = calcStats(vals);
+      }
+
+      renderAbstract(filtered, activos, focal, carril, statsMap, uniqueDays);
+      renderMetricasYBoxplot(filtered, activos, focal, carril, statsMap);
+      renderHeatmap(filtered, focal, carril);
+      renderHistogramas(filtered, focal, carril, statsMap[focal.clave]);
+      renderSimulador(filtered, activos, carril);
+      renderEspera(filtered, focal, carril);
+      renderDominoYACF(filtered, activos, focal, carril);
+      renderAnomaliasYContrastes(filtered, focal, carril);
+      renderAuditoriaYRegreso(filtered, activos, carril);
+    }
+
+    /* 1. Abstract estilo paper */
+    function renderAbstract(filtered, activos, focal, carril, statsMap, totalDays) {
+      const el = document.getElementById("abstract-texto");
+      const kw = document.getElementById("abstract-keywords");
+      const st = statsMap[focal.clave];
+
+      if (!filtered.length || !st) {
+        el.innerHTML = `<strong>Resumen —</strong> No existen lecturas válidas para <strong>${focal.largo}</strong> en <strong>${CARRILES_TXT[carril]}</strong> con los filtros seleccionados. Ajusta la ventana temporal o el filtro de días.`;
+        return;
+      }
+
+      const dMin = filtered[0]._d;
+      const dMax = filtered[filtered.length - 1]._d;
+      const fmtD = (d) => d.toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
+      const activeDays = new Set(filtered.map(r => dayKey(r._d))).size;
+
+      // Más estable vs más volátil (con n >= 10)
+      const conDatos = activos.filter(p => statsMap[p.clave] && statsMap[p.clave].n >= 10 && statsMap[p.clave].mean > 0);
+      let txtComp = "";
+      if (conDatos.length >= 2) {
+        const porEstab = [...conDatos].sort((a, b) => statsMap[a.clave].iqr - statsMap[b.clave].iqr);
+        const masEst = porEstab[0], masVol = porEstab[porEstab.length - 1];
+        txtComp = `En términos de dispersión intercuartílica entre puertos activos, <strong>${masEst.nombre}</strong> exhibe la operación más predecible (IQR = <code>${fmtNum(statsMap[masEst.clave].iqr)} min</code>), mientras que <strong>${masVol.nombre}</strong> presenta la mayor variabilidad (IQR = <code>${fmtNum(statsMap[masVol.clave].iqr)} min</code>). `;
+      }
+
+      // Asimetría descriptiva
+      let txtSkew = "";
+      if (st.skew !== null) {
+        if (st.skew > 0.5) txtSkew = `exhibiendo asimetría positiva marcada (g<sub>1</sub> = <code>${fmtNum(st.skew, 2)}</code>), lo que refleja colas pesadas de retraso donde los picos superan con frecuencia al promedio`;
+        else if (st.skew < -0.5) txtSkew = `con asimetría negativa (g<sub>1</sub> = <code>${fmtNum(st.skew, 2)}</code>)`;
+        else txtSkew = `con perfil relativamente simétrico (g<sub>1</sub> = <code>${fmtNum(st.skew, 2)}</code>)`;
+      }
+
+      // Efecto dominó principal
+      let txtLag = "";
+      if (activos.length >= 2) {
+        const otro = activos.find(p => p.clave !== focal.clave && statsMap[p.clave]?.n >= 15);
+        if (otro) {
+          const { best } = computeBestLag(filtered, carril, focal.clave, otro.clave);
+          if (best && best.r !== null) {
+            const rel = best.min > 0 ? `${focal.nombre} antecede a ${otro.nombre} por ~${best.min} min` :
+              best.min < 0 ? `${otro.nombre} antecede a ${focal.nombre} por ~${Math.abs(best.min)} min` :
+              `ambos oscilan simultáneamente`;
+            txtLag = `El análisis de correlación cruzada a pasos de 15 min sugiere que ${rel} (r = <code>${fmtNum(best.r, 2)}</code>, n = <code>${best.n}</code> pares). `;
+          }
+        }
+      }
+
+      // Anomalías
+      const anoms = computeAnomalies(filtered, carril, focal.clave, anomThreshold);
+      const txtFest = (totalDays < 20 && filtered.some(r => FECHAS_FESTIVAS_MD.has(r._md)))
+        ? `<em>Nota de validez externa:</em> la muestra actual es corta (${activeDays} días) e incluye fechas festivas de fin de año; los estimadores deben reinterpretarse una vez incorporadas semanas hábiles regulares.`
+        : `Conforme se acumulen semanas adicionales, estos estimadores convergen de forma automática sin requerir recalibración manual.`;
+
+      el.innerHTML =
+        `<strong>Resumen —</strong> Se presenta un análisis estadístico observacional de los tiempos de espera reportados para el cruce <strong>${focal.largo}</strong> en modalidad <strong>${CARRILES_TXT[carril]}</strong>, construido sobre <strong>n = ${st.n}</strong> observaciones válidas extraídas de <strong>${filtered.length}</strong> cortes temporales registrados entre el <strong>${fmtD(dMin)}</strong> y el <strong>${fmtD(dMax)}</strong> (${activeDays} días). ` +
+        `La distribución empírica muestra una mediana de <code>P50 = ${fmtNum(st.p50)} min</code> frente a una media de <code>μ = ${fmtNum(st.mean)} min</code> (rango típico <code>IQR = ${fmtNum(st.iqr)} min</code>, P25–P75: <code>${fmtNum(st.p25)}–${fmtNum(st.p75)} min</code>; peor decil <code>P90 = ${fmtNum(st.p90)} min</code>), ${txtSkew}. ` +
+        `${txtComp}${txtLag}` +
+        `Bajo el criterio robusto de Iglewicz–Hoaglin (|M<sub>i</sub>| &gt; ${anomThreshold}), se identifican <strong>${anoms.length}</strong> eventos atípicos en el subconjunto analizado. ${txtFest}`;
+
+      kw.innerHTML = `<em>Palabras clave:</em> ${focal.nombre}, ${CARRILES_TXT[carril]}, mediana P50, rango intercuartílico (IQR), correlación con desfase, Z-score robusto (MAD), frontera Juárez–El Paso.`;
+    }
+
+    /* 2. KPIs + Tabla + Boxplot SVG */
+    function renderMetricasYBoxplot(filtered, activos, focal, carril, statsMap) {
+      document.getElementById("titulo-metricas").textContent = `1. Métricas descriptivas y robustas · ${focal.nombre}`;
+      const st = statsMap[focal.clave];
+      document.getElementById("badge-focal-n").textContent = `n = ${st ? st.n : 0}`;
+      const kpiGrid = document.getElementById("kpi-grid");
+
+      if (!st) {
+        kpiGrid.innerHTML = `<div class="estado-msg" style="grid-column:1/-1;">Sin lecturas para ${focal.largo} (${CARRILES_TXT[carril]}).</div>`;
+        document.getElementById("tabla-puentes-wrap").innerHTML = `<div class="estado-msg">Sin datos comparables.</div>`;
+        document.getElementById("boxplot-wrap").innerHTML = `<div class="estado-msg">Sin datos para trazar diagrama de caja.</div>`;
+        document.getElementById("insight-metricas").textContent = "No hay observaciones suficientes para generar una conclusión.";
+        return;
+      }
+
+      const sesgoDiff = st.mean - st.p50;
+      const cvPct = st.cv !== null ? st.cv * 100 : null;
+      const predScore = Math.max(0, Math.min(100, Math.round(100 - (st.iqr / Math.max(st.p50, 15)) * 60)));
+
+      kpiGrid.innerHTML = [
+        { lbl: "Mediana (P50)", val: `${fmtNum(st.p50, 0)} min`, cls: "blue", sub: `Media μ: ${fmtNum(st.mean)} min (${sesgoDiff >= 0 ? "+" : ""}${fmtNum(sesgoDiff)})` },
+        { lbl: "Rango típico (IQR)", val: `${fmtNum(st.iqr)} min`, cls: st.iqr <= 20 ? "green" : st.iqr >= 40 ? "red" : "amber", sub: `P25: ${fmtNum(st.p25)} · P75: ${fmtNum(st.p75)} min` },
+        { lbl: "Peor escenario (P90)", val: `${fmtNum(st.p90, 0)} min`, cls: "red", sub: `P10: ${fmtNum(st.p10, 0)} · P95: ${fmtNum(st.p95, 0)} min` },
+        { lbl: "Rango total (Mín–Máx)", val: `${fmtNum(st.min, 0)}–${fmtNum(st.max, 0)}`, cls: "", sub: `Amplitud: ${fmtNum(st.max - st.min, 0)} min` },
+        { lbl: "Desv. estándar (s)", val: `${fmtNum(st.std)} min`, cls: "", sub: `MAD robusto: ${fmtNum(st.mad)} min` },
+        { lbl: "Coef. variación (CV)", val: cvPct !== null ? `${fmtNum(cvPct, 0)}%` : "--", cls: cvPct !== null && cvPct > 60 ? "amber" : "", sub: cvPct !== null && cvPct > 60 ? "Alta dispersión relativa" : "Dispersión moderada" },
+        { lbl: "Asimetría (g₁)", val: fmtNum(st.skew, 2), cls: st.skew !== null && st.skew > 0.5 ? "amber" : "", sub: `Curtosis exc. g₂: ${fmtNum(st.kurt, 2)}` },
+        { lbl: "Estabilidad (0–100)", val: `${predScore}`, cls: predScore >= 65 ? "green" : predScore >= 40 ? "amber" : "red", sub: predScore >= 65 ? "Cruce parejo" : predScore >= 40 ? "Volatilidad media" : "Ruleta rusa" },
+      ].map(k => `
+        <div class="kpi-card">
+          <div class="kpi-lbl">${k.lbl}</div>
+          <div class="kpi-val ${k.cls}">${k.val}</div>
+          <div class="kpi-sub">${k.sub}</div>
+        </div>`).join("");
+
+      // Tabla comparativa
+      const rows = activos.map(p => {
+        const s = statsMap[p.clave];
+        if (!s) {
+          return `<tr><td><span class="dot-puente" style="background:${p.color}"></span>${p.nombre}</td><td>0</td><td colspan="7" style="color:#8b949e;">Sin registros en este carril</td></tr>`;
+        }
+        const cvP = s.cv !== null ? `${fmtNum(s.cv * 100, 0)}%` : "--";
+        const tag = s.iqr <= 18 ? `<span class="badge ok">Parejo</span>` : s.iqr >= 38 ? `<span class="badge bad">Ruleta</span>` : `<span class="badge warn">Medio</span>`;
+        return `
+          <tr class="${p.clave === focal.clave ? "focal-row" : ""}">
+            <td><span class="dot-puente" style="background:${p.color}"></span><strong style="color:#fff;">${p.nombre}</strong></td>
+            <td class="num">${s.n}</td>
+            <td class="num">${fmtNum(s.mean)}</td>
+            <td class="num">${fmtNum(s.p50, 0)}</td>
+            <td class="num">${fmtNum(s.p25, 0)}–${fmtNum(s.p75, 0)}</td>
+            <td class="num">${fmtNum(s.iqr)}</td>
+            <td class="num">${fmtNum(s.p90, 0)}</td>
+            <td class="num">${cvP}</td>
+            <td>${tag}</td>
+          </tr>`;
+      }).join("");
+
+      document.getElementById("tabla-puentes-wrap").innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr><th>Puente</th><th>n</th><th>Media (μ)</th><th>P50</th><th>P25–P75</th><th>IQR</th><th>P90</th><th>CV</th><th>Perfil</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+
+      // Boxplot SVG horizontal (P10-P90 whisker, P25-P75 box, P50 vertical line, mean diamond)
+      const withData = activos.filter(p => statsMap[p.clave] && statsMap[p.clave].n >= 3);
+      if (!withData.length) {
+        document.getElementById("boxplot-wrap").innerHTML = `<div class="estado-msg">No hay suficientes datos (&ge; 3 por puente) para el diagrama de caja.</div>`;
+      } else {
+        const globalMax = Math.max(60, Math.ceil(Math.max(...withData.map(p => statsMap[p.clave].p90)) / 20) * 20);
+        const W = 680, padL = 96, padR = 24, padT = 26, rowH = 44, padB = 34;
+        const H = padT + withData.length * rowH + padB;
+        const xScale = (v) => padL + (Math.min(globalMax, Math.max(0, v)) / globalMax) * (W - padL - padR);
+
+        let gridSvg = "";
+        const step = globalMax > 120 ? 30 : 20;
+        for (let g = 0; g <= globalMax; g += step) {
+          const x = xScale(g);
+          gridSvg += `<line x1="${x}" y1="${padT - 6}" x2="${x}" y2="${H - padB}" stroke="#21262d" stroke-width="1" />`;
+          gridSvg += `<text x="${x}" y="${H - 14}" fill="#8b949e" font-size="11" text-anchor="middle">${g} min</text>`;
+        }
+
+        let boxesSvg = "";
+        withData.forEach((p, idx) => {
+          const s = statsMap[p.clave];
+          const cy = padT + idx * rowH + rowH / 2;
+          const x10 = xScale(s.p10), x25 = xScale(s.p25), x50 = xScale(s.p50), x75 = xScale(s.p75), x90 = xScale(s.p90), xm = xScale(s.mean);
+          boxesSvg += `
+            <g>
+              <title>${p.nombre}: P10=${fmtNum(s.p10)}, P25=${fmtNum(s.p25)}, P50=${fmtNum(s.p50)}, P75=${fmtNum(s.p75)}, P90=${fmtNum(s.p90)}, Media=${fmtNum(s.mean)}</title>
+              <text x="${padL - 10}" y="${cy + 4}" fill="${p.clave === focal.clave ? "#ffffff" : "#c9d1d9"}" font-size="12" font-weight="${p.clave === focal.clave ? "700" : "600"}" text-anchor="end">${p.nombre}</text>
+              <line x1="${x10}" y1="${cy}" x2="${x90}" y2="${cy}" stroke="${p.color}" stroke-opacity="0.7" stroke-width="2" />
+              <line x1="${x10}" y1="${cy - 6}" x2="${x10}" y2="${cy + 6}" stroke="${p.color}" stroke-width="2" />
+              <line x1="${x90}" y1="${cy - 6}" x2="${x90}" y2="${cy + 6}" stroke="${p.color}" stroke-width="2" />
+              <rect x="${x25}" y="${cy - 11}" width="${Math.max(2, x75 - x25)}" height="22" rx="4" fill="${p.color}" fill-opacity="0.32" stroke="${p.color}" stroke-width="1.8" />
+              <line x1="${x50}" y1="${cy - 12}" x2="${x50}" y2="${cy + 12}" stroke="#ffffff" stroke-width="2.5" />
+              <polygon points="${xm},${cy - 5} ${xm + 5},${cy} ${xm},${cy + 5} ${xm - 5},${cy}" fill="#f2c94c" stroke="#0d1117" stroke-width="0.8" />
+            </g>`;
+        });
+
+        const legendSvg = `
+          <g transform="translate(${padL}, 12)">
+            <line x1="0" y1="0" x2="14" y2="0" stroke="#ffffff" stroke-width="2.5"/>
+            <text x="19" y="4" fill="#c9d1d9" font-size="10.5">Mediana P50</text>
+            <polygon points="106,-4 111,0 106,4 101,0" fill="#f2c94c"/>
+            <text x="116" y="4" fill="#c9d1d9" font-size="10.5">Media μ</text>
+            <rect x="174" y="-5" width="16" height="10" rx="2" fill="#58a6ff" fill-opacity="0.35" stroke="#58a6ff"/>
+            <text x="196" y="4" fill="#c9d1d9" font-size="10.5">IQR (P25–P75)</text>
+            <line x1="286" y1="0" x2="306" y2="0" stroke="#8b949e" stroke-width="2"/>
+            <text x="312" y="4" fill="#c9d1d9" font-size="10.5">Bigotes P10–P90</text>
+          </g>`;
+
+        document.getElementById("boxplot-wrap").innerHTML =
+          `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagrama de caja y bigotes">${gridSvg}${legendSvg}${boxesSvg}</svg>`;
+      }
+
+      // Interpretación automática
+      const diffTxt = Math.abs(sesgoDiff) < 3
+        ? `la media (${fmtNum(st.mean)} min) y la mediana (${fmtNum(st.p50)} min) coinciden casi igual, señal de comportamiento bastante equilibrado.`
+        : sesgoDiff > 0
+          ? `la media (${fmtNum(st.mean)} min) está <strong>+${fmtNum(sesgoDiff)} min arriba</strong> de la mediana (${fmtNum(st.p50)} min), señal de picos extremos que inflan el promedio.`
+          : `la media (${fmtNum(st.mean)} min) está <strong>${fmtNum(sesgoDiff)} min abajo</strong> de la mediana (${fmtNum(st.p50)} min), jalada por madrugadas o periodos muy bajos.`;
+      document.getElementById("insight-metricas").innerHTML =
+        `<strong>Lectura rápida de ${focal.nombre}:</strong> el 50% de las veces el cruce estuvo entre <strong>${fmtNum(st.p25, 0)} y ${fmtNum(st.p75, 0)} min</strong>; además, ${diffTxt}`;
+    }
+
+    /* 3. Mapa de calor 7x24 */
+    function heatColor(val, minV, maxV) {
+      if (val === null || !Number.isFinite(val)) return "";
+      const ratio = maxV === minV ? 0.5 : Math.max(0, Math.min(1, (val - minV) / (maxV - minV)));
+      const stops = [
+        [0.0, [22, 61, 43]],
+        [0.28, [46, 160, 67]],
+        [0.55, [210, 153, 34]],
+        [0.78, [219, 109, 40]],
+        [1.0, [248, 81, 73]]
+      ];
+      let a = stops[0], b = stops[stops.length - 1];
+      for (let i = 0; i < stops.length - 1; i++) {
+        if (ratio >= stops[i][0] && ratio <= stops[i + 1][0]) {
+          a = stops[i]; b = stops[i + 1]; break;
+        }
+      }
+      const f = b[0] === a[0] ? 0 : (ratio - a[0]) / (b[0] - a[0]);
+      const rgb = [0, 1, 2].map(i => Math.round(a[1][i] + (b[1][i] - a[1][i]) * f));
+      return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+    }
+
+    function renderHeatmap(filtered, focal, carril) {
+      document.getElementById("titulo-heatmap").textContent = `2. Mapa de calor semanal (7 × 24 h) · ${focal.nombre}`;
+      const cells = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => ({ vals: [], days: new Set() })));
+
+      for (const r of filtered) {
+        const v = obtenerMinutos(r, focal.clave, carril);
+        if (v === null) continue;
+        cells[r._day][r._hour].vals.push(v);
+        cells[r._day][r._hour].days.add(dayKey(r._d));
+      }
+
+      const metricVal = (arr) => {
+        if (!arr.length) return null;
+        if (hmMetric === "mean") return mean(arr);
+        if (hmMetric === "p90") return quantileSorted(sortAsc(arr), 90);
+        if (hmMetric === "iqr") {
+          const s = sortAsc(arr);
+          return quantileSorted(s, 75) - quantileSorted(s, 25);
+        }
+        return median(arr);
+      };
+
+      const matrix = Array.from({ length: 7 }, (_, d) =>
+        Array.from({ length: 24 }, (_, h) => ({
+          val: metricVal(cells[d][h].vals),
+          vals: cells[d][h].vals,
+          nDays: cells[d][h].days.size
+        }))
+      );
+
+      const allVals = [];
+      for (const row of matrix) for (const c of row) if (c.val !== null) allVals.push(c.val);
+      const minV = allVals.length ? Math.min(...allVals) : 0;
+      const maxV = allVals.length ? Math.max(...allVals) : 60;
+
+      document.getElementById("hm-min-lbl").textContent = `${fmtNum(minV, 0)} min`;
+      document.getElementById("hm-max-lbl").textContent = `${fmtNum(maxV, 0)} min`;
+
+      const globalMed = median(filtered.map(r => obtenerMinutos(r, focal.clave, carril)).filter(v => v !== null)) || 0;
+
+      const grid = document.getElementById("heatmap-grid");
+      let html = `<div class="hm-corner">D\\H</div>`;
+      for (let h = 0; h < 24; h++) {
+        html += `<div class="hm-hour">${h}</div>`;
+      }
+
+      for (const d of ORDEN_DIAS) {
+        html += `<div class="hm-day">${DIAS_CORTO[d]}</div>`;
+        for (let h = 0; h < 24; h++) {
+          const cell = matrix[d][h];
+          const isAct = selectedCell && selectedCell.day === d && selectedCell.hour === h;
+          if (cell.val === null) {
+            html += `<div class="hm-cell empty" title="${DIAS_CORTO[d]} ${fmtHoraCorta(h)}: sin datos">–</div>`;
+          } else {
+            const bg = heatColor(cell.val, minV, maxV);
+            html += `<div class="hm-cell${isAct ? " active-cell" : ""}" data-d="${d}" data-h="${h}" style="background:${bg};" title="${DIAS_CORTO[d]} ${fmtHoraCorta(h)} · ${fmtNum(cell.val, 0)} min (n=${cell.vals.length})">${Math.round(cell.val)}</div>`;
+          }
+        }
+      }
+      grid.innerHTML = html;
+
+      const pintarDetalle = (d, h) => {
+        const cell = matrix[d][h];
+        const det = document.getElementById("hm-detail");
+        if (!cell || !cell.vals.length) {
+          det.textContent = "Sin registros en esa celda.";
+          return;
+        }
+        const s = calcStats(cell.vals);
+        const dif = s.p50 - globalMed;
+        const difTxt = dif >= 0 ? `+${fmtNum(dif)} min arriba` : `${fmtNum(dif)} min abajo`;
+        det.innerHTML = `
+          <div><strong>${DIAS_LARGO[d].toUpperCase()} · ${fmtHoraCorta(h)}</strong> — <span style="color:#8b949e;">n = ${s.n} lectura(s) en ${cell.nDays} día(s) · ${difTxt} de la mediana global (${fmtNum(globalMed)} min)</span></div>
+          <div class="hm-detail-grid">
+            <div class="hm-stat"><span>Mediana (P50)</span><strong>${fmtNum(s.p50)} min</strong></div>
+            <div class="hm-stat"><span>Media (μ)</span><strong>${fmtNum(s.mean)} min</strong></div>
+            <div class="hm-stat"><span>Típico (P25–P75)</span><strong>${fmtNum(s.p25, 0)}–${fmtNum(s.p75, 0)}</strong></div>
+            <div class="hm-stat"><span>Peor decil (P90)</span><strong>${fmtNum(s.p90)} min</strong></div>
+            <div class="hm-stat"><span>Mín – Máx</span><strong>${fmtNum(s.min, 0)}–${fmtNum(s.max, 0)}</strong></div>
+          </div>`;
+      };
+
+      grid.querySelectorAll(".hm-cell:not(.empty)").forEach(el => {
+        el.addEventListener("click", () => {
+          const d = Number(el.dataset.d), h = Number(el.dataset.h);
+          selectedCell = { day: d, hour: h };
+          grid.querySelectorAll(".hm-cell.active-cell").forEach(c => c.classList.remove("active-cell"));
+          el.classList.add("active-cell");
+          pintarDetalle(d, h);
+        });
+      });
+
+      if (selectedCell && matrix[selectedCell.day][selectedCell.hour].vals.length) {
+        pintarDetalle(selectedCell.day, selectedCell.hour);
+      } else {
+        // Muestra la celda más poblada o actual si hay datos
+        const curD = new Date().getDay(), curH = new Date().getHours();
+        if (matrix[curD][curH].vals.length) {
+          pintarDetalle(curD, curH);
+        } else {
+          document.getElementById("hm-detail").textContent = "Toca cualquier celda con color del mapa para inspeccionar su distribución exacta (n, días, P50, P25–P75, P90, mín y máx).";
+        }
+      }
+    }
+
+    /* 4. Histogramas y CDF */
+    function renderHistogramas(filtered, focal, carril, st) {
+      document.getElementById("titulo-hist").textContent = `3. Distribución empírica, histogramas y saltos · ${focal.nombre}`;
+      const vals = filtered.map(r => obtenerMinutos(r, focal.clave, carril)).filter(v => v !== null);
+      destroyChart("dist");
+      destroyChart("delta");
+
+      if (!vals.length || !st) {
+        document.getElementById("insight-dist").textContent = "Sin datos suficientes para trazar histogramas.";
+        return;
+      }
+
+      const bin = histBin;
+      const maxEdge = Math.max(bin * 4, Math.ceil((st.max + 1) / bin) * bin);
+      const nBins = Math.ceil(maxEdge / bin);
+      const counts = new Array(nBins).fill(0);
+      for (const v of vals) {
+        const idx = Math.min(nBins - 1, Math.floor(v / bin));
+        counts[idx]++;
+      }
+
+      const labels = Array.from({ length: nBins }, (_, i) => `${i * bin}–${(i + 1) * bin}`);
+      const ctxD = document.getElementById("chart-dist").getContext("2d");
+
+      if (distMode === "hist") {
+        document.getElementById("titulo-chart-dist").textContent = `Histograma de frecuencias (${bin} min)`;
+        document.getElementById("nota-chart-dist").textContent = `Verde = incluye mediana P50 (${fmtNum(st.p50, 0)}m) · Rojo = incluye P90 (${fmtNum(st.p90, 0)}m).`;
+        const bMed = Math.min(nBins - 1, Math.floor(st.p50 / bin));
+        const bP90 = Math.min(nBins - 1, Math.floor(st.p90 / bin));
+        const bgColors = counts.map((_, i) => i === bP90 ? "rgba(248, 81, 73, 0.8)" : i === bMed ? "rgba(63, 185, 80, 0.85)" : "rgba(47, 129, 247, 0.65)");
+        charts.dist = new Chart(ctxD, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [{ label: "Lecturas", data: counts, backgroundColor: bgColors, borderRadius: 4 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (c) => `${c.parsed.y} lecturas (${((c.parsed.y / vals.length) * 100).toFixed(1)}%)`
+                }
+              }
+            },
+            scales: {
+              x: { ticks: { color: "#8b949e", font: { size: 9.5 }, maxRotation: 60 }, grid: { display: false }, border: { color: "#30363d" } },
+              y: { beginAtZero: true, ticks: { color: "#8b949e", font: { size: 10 } }, grid: { color: "rgba(139,148,158,0.14)" }, border: { color: "#30363d" } }
+            }
+          }
+        });
+      } else {
+        document.getElementById("titulo-chart-dist").textContent = `Distribución acumulada empírica (CDF)`;
+        document.getElementById("nota-chart-dist").textContent = `Probabilidad de esperar X minutos o menos.`;
+        let cum = 0;
+        const cdfPct = counts.map(c => { cum += c; return Number(((cum / vals.length) * 100).toFixed(1)); });
+        const upperLabels = Array.from({ length: nBins }, (_, i) => `≤${(i + 1) * bin}m`);
+        charts.dist = new Chart(ctxD, {
+          type: "line",
+          data: {
+            labels: upperLabels,
+            datasets: [{ label: "Prob. acumulada (%)", data: cdfPct, borderColor: "#3fb950", backgroundColor: "rgba(63,185,80,0.18)", fill: true, tension: 0.25, pointRadius: 2 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.parsed.y}% de las veces` } } },
+            scales: {
+              x: { ticks: { color: "#8b949e", font: { size: 9.5 } }, grid: { color: "rgba(139,148,158,0.1)" }, border: { color: "#30363d" } },
+              y: { min: 0, max: 100, ticks: { color: "#8b949e", callback: v => `${v}%`, font: { size: 10 } }, grid: { color: "rgba(139,148,158,0.14)" }, border: { color: "#30363d" } }
+            }
+          }
+        });
+      }
+
+      // Histograma de saltos delta (<= 40 min entre registros)
+      const deltas = [];
+      for (let i = 1; i < filtered.length; i++) {
+        const dtMin = (filtered[i]._t - filtered[i - 1]._t) / 60000;
+        if (dtMin <= 0 || dtMin > 40) continue;
+        const v0 = obtenerMinutos(filtered[i - 1], focal.clave, carril);
+        const v1 = obtenerMinutos(filtered[i], focal.clave, carril);
+        if (v0 !== null && v1 !== null) deltas.push(v1 - v0);
+      }
+
+      const dLabels = ["≤-25", "-20", "-15", "-10", "-5", "0", "+5", "+10", "+15", "+20", "≥+25"];
+      const dCounts = new Array(dLabels.length).fill(0);
+      for (const dv of deltas) {
+        if (dv <= -23) dCounts[0]++;
+        else if (dv >= 23) dCounts[10]++;
+        else {
+          const idx = Math.round(dv / 5) + 5;
+          dCounts[Math.max(1, Math.min(9, idx))]++;
+        }
+      }
+      const ctxDl = document.getElementById("chart-delta").getContext("2d");
+      charts.delta = new Chart(ctxDl, {
+        type: "bar",
+        data: {
+          labels: dLabels,
+          datasets: [{
+            label: "Transiciones",
+            data: dCounts,
+            backgroundColor: dLabels.map((_, i) => i < 5 ? "rgba(63,185,80,0.7)" : i === 5 ? "rgba(139,148,158,0.65)" : "rgba(248,81,73,0.7)"),
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.parsed.y} saltos` } } },
+          scales: {
+            x: { ticks: { color: "#8b949e", font: { size: 9.5 } }, grid: { display: false }, border: { color: "#30363d" } },
+            y: { beginAtZero: true, ticks: { color: "#8b949e", font: { size: 10 } }, grid: { color: "rgba(139,148,158,0.14)" }, border: { color: "#30363d" } }
+          }
+        }
+      });
+
+      const pctLe30 = (vals.filter(v => v <= 30).length / vals.length) * 100;
+      const pctGe60 = (vals.filter(v => v >= 60).length / vals.length) * 100;
+      const bigJumps = deltas.filter(d => Math.abs(d) >= 15).length;
+      const jumpPct = deltas.length ? (bigJumps / deltas.length) * 100 : 0;
+      document.getElementById("insight-dist").innerHTML =
+        `<strong>Probabilidad práctica:</strong> en <strong>${focal.nombre}</strong> haces <strong>30 min o menos el ${fmtNum(pctLe30, 1)}%</strong> de las veces, y te toca <strong>1 hora o más el ${fmtNum(pctGe60, 1)}%</strong>. ` +
+        `En <strong>${fmtNum(jumpPct, 1)}%</strong> de las transiciones consecutivas (${bigJumps} de ${deltas.length}) la fila brincó 15 min o más en un solo corte.`;
+    }
+
+    /* 5. Simulador de probabilidad condicional */
+    function renderSimulador(filtered, activos, carril) {
+      const simDia = document.getElementById("sim-dia").value;
+      const simHora = Number(document.getElementById("sim-hora").value);
+      const tol = Number(document.getElementById("sim-tol").value);
+      const wrap = document.getElementById("sim-resultado");
+      const badge = document.getElementById("badge-sim-n");
+
+      const diffCircH = (a, b) => Math.min(Math.abs(a - b), 24 - Math.abs(a - b));
+      const pool = filtered.filter(r => {
+        if (diffCircH(r._hour, simHora) > tol) return false;
+        if (simDia === "all") return true;
+        if (simDia === "semana") return r._day !== 0 && r._day !== 6;
+        if (simDia === "finde") return r._day === 0 || r._day === 6;
+        return r._day === Number(simDia);
+      });
+
+      const wins = {}, ties = {}, valsByP = {};
+      for (const p of activos) { wins[p.clave] = 0; ties[p.clave] = 0; valsByP[p.clave] = []; }
+      let nPaired = 0;
+
+      for (const r of pool) {
+        const obs = [];
+        for (const p of activos) {
+          const v = obtenerMinutos(r, p.clave, carril);
+          if (v !== null) { obs.push({ clave: p.clave, v }); valsByP[p.clave].push(v); }
+        }
+        if (obs.length < 2) continue;
+        nPaired++;
+        const minV = Math.min(...obs.map(o => o.v));
+        const winners = obs.filter(o => o.v === minV);
+        if (winners.length === 1) wins[winners[0].clave]++;
+        else for (const w of winners) ties[w.clave]++;
+      }
+
+      badge.textContent = `n = ${nPaired} cortes simultáneos`;
+
+      if (!nPaired) {
+        wrap.innerHTML = `<div class="estado-msg">No hay cortes simultáneos (al menos 2 puentes) para ese filtro. Prueba ampliar el margen horario o cambiar a «Cualquier día».</div>`;
+        return;
+      }
+
+      const rank = activos
+        .filter(p => valsByP[p.clave].length > 0)
+        .map(p => {
+          const s = calcStats(valsByP[p.clave]);
+          const score = (wins[p.clave] + ties[p.clave] * 0.5) / nPaired;
+          return { p, winStrict: wins[p.clave], tie: ties[p.clave], pct: (wins[p.clave] / nPaired) * 100, pctTie: (ties[p.clave] / nPaired) * 100, score, s };
+        })
+        .sort((a, b) => (b.score - a.score) || (a.s.p50 - b.s.p50));
+
+      wrap.innerHTML = `<div class="prob-list">${rank.map((x, idx) => `
+        <div class="prob-row">
+          <div class="prob-head">
+            <span><span class="dot-puente" style="background:${x.p.color}"></span><strong style="color:#fff;">${idx === 0 ? "★ " : ""}${x.p.nombre}</strong></span>
+            <span class="num">${fmtNum(x.pct, 1)}% solo más rápido${x.tie ? ` <span style="color:#8b949e;font-weight:400;">(+${fmtNum(x.pctTie, 1)}% empate)</span>` : ""}</span>
+          </div>
+          <div class="prob-track"><div class="prob-fill" style="width:${Math.max(2, Math.min(100, x.pct + x.pctTie))}%; background:${x.p.color};"></div></div>
+          <div class="prob-meta">Mediana en esta ventana: <strong>${fmtNum(x.s.p50, 0)} min</strong> · Típico: ${fmtNum(x.s.p25, 0)}–${fmtNum(x.s.p75, 0)} · P90: ${fmtNum(x.s.p90, 0)} min (n = ${x.s.n})</div>
+        </div>`).join("")}</div>`;
+    }
+
+    /* 6. Velocidad (dW/dt) y ¿Salgo ya o me espero? */
+    function renderEspera(filtered, focal, carril) {
+      document.getElementById("titulo-espera").textContent = `5. Velocidad de llenado y «¿Salgo ya o me espero?» · ${focal.nombre}`;
+      const simHora = Number(document.getElementById("sim-hora").value);
+      const simDia = document.getElementById("sim-dia").value;
+      document.getElementById("titulo-opp").textContent = `Trayectoria desde ${fmtHoraCorta(simHora)}`;
+
+      destroyChart("slope");
+      destroyChart("opp");
+
+      // Perfil horario global del conjunto filtrado
+      const byH = Array.from({ length: 24 }, () => []);
+      for (const r of filtered) {
+        const v = obtenerMinutos(r, focal.clave, carril);
+        if (v !== null) byH[r._hour].push(v);
+      }
+      const medH = byH.map(arr => arr.length ? median(arr) : null);
+      const slopes = [];
+      for (let h = 0; h < 24; h++) {
+        const prev = medH[(h + 23) % 24];
+        const next = medH[(h + 1) % 24];
+        slopes.push((prev !== null && next !== null) ? Number(((next - prev) / 2).toFixed(1)) : 0);
+      }
+
+      charts.slope = new Chart(document.getElementById("chart-slope").getContext("2d"), {
+        type: "bar",
+        data: {
+          labels: Array.from({ length: 24 }, (_, h) => `${h}h`),
+          datasets: [{
+            label: "min/hora",
+            data: slopes,
+            backgroundColor: slopes.map(s => s > 2 ? "rgba(248,81,73,0.8)" : s < -2 ? "rgba(63,185,80,0.8)" : "rgba(88,166,255,0.5)"),
+            borderRadius: 3
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.parsed.y > 0 ? "+" : ""}${c.parsed.y} min/h` } } },
+          scales: {
+            x: { ticks: { color: "#8b949e", font: { size: 9 } }, grid: { display: false }, border: { color: "#30363d" } },
+            y: { ticks: { color: "#8b949e", font: { size: 10 } }, grid: { color: "rgba(139,148,158,0.14)" }, border: { color: "#30363d" } }
+          }
+        }
+      });
+
+      // Trayectoria desde simHora: offsets 0, +0.5h, +1h, +1.5h, +2h, +3h
+      const offsetsMin = [0, 30, 60, 90, 120, 180];
+      const oLabels = ["Ahora (0)", "+30m", "+1 h", "+1h 30m", "+2 h", "+3 h"];
+      const matchDia = (d) => {
+        if (simDia === "all") return true;
+        if (simDia === "semana") return d !== 0 && d !== 6;
+        if (simDia === "finde") return d === 0 || d === 6;
+        return d === Number(simDia);
+      };
+      let pool = filtered.filter(r => matchDia(r._day));
+      let poolNote = "mismo filtro de día";
+      if (pool.length < 30) { pool = filtered; poolNote = "todos los días (muestra ampliada)"; }
+
+      const diffCircMin = (a, b) => Math.min(Math.abs(a - b) % 1440, 1440 - (Math.abs(a - b) % 1440));
+      const baseMinDia = simHora * 60;
+      const p25s = [], p50s = [], p75s = [], ns = [];
+
+      for (const off of offsetsMin) {
+        const tgt = (baseMinDia + off) % 1440;
+        const vals = pool
+          .filter(r => diffCircMin(r._hour * 60 + r._d.getMinutes(), tgt) <= 30)
+          .map(r => obtenerMinutos(r, focal.clave, carril))
+          .filter(v => v !== null);
+        ns.push(vals.length);
+        if (vals.length) {
+          const s = sortAsc(vals);
+          p25s.push(quantileSorted(s, 25));
+          p50s.push(quantileSorted(s, 50));
+          p75s.push(quantileSorted(s, 75));
+        } else {
+          p25s.push(null); p50s.push(null); p75s.push(null);
+        }
+      }
+
+      charts.opp = new Chart(document.getElementById("chart-opp").getContext("2d"), {
+        type: "line",
+        data: {
+          labels: oLabels,
+          datasets: [
+            { label: "P75", data: p75s, borderColor: "rgba(248,81,73,0.45)", borderDash: [4, 4], pointRadius: 0, borderWidth: 1.3, tension: 0.25 },
+            { label: "Mediana P50", data: p50s, borderColor: "#58a6ff", backgroundColor: "rgba(88,166,255,0.16)", borderWidth: 2.4, pointRadius: 3, tension: 0.25 },
+            { label: "P25", data: p25s, borderColor: "rgba(63,185,80,0.45)", borderDash: [4, 4], pointRadius: 0, borderWidth: 1.3, tension: 0.25 },
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: "#c9d1d9", font: { size: 10 }, boxWidth: 10 } } },
+          scales: {
+            x: { ticks: { color: "#8b949e", font: { size: 9.5 } }, grid: { color: "rgba(139,148,158,0.1)" }, border: { color: "#30363d" } },
+            y: { beginAtZero: true, ticks: { color: "#8b949e", font: { size: 10 } }, grid: { color: "rgba(139,148,158,0.14)" }, border: { color: "#30363d" } }
+          }
+        }
+      });
+
+      const insightEl = document.getElementById("insight-espera");
+      if (p50s[0] === null) {
+        insightEl.textContent = "Sin suficientes registros alrededor de esa hora para estimar la trayectoria.";
+      } else {
+        let bestIdx = 0;
+        for (let i = 1; i < p50s.length; i++) {
+          if (p50s[i] !== null && p50s[i] < p50s[bestIdx]) bestIdx = i;
+        }
+        const delta = p50s[bestIdx] - p50s[0];
+        const maxSlopeH = slopes.indexOf(Math.max(...slopes));
+        const minSlopeH = slopes.indexOf(Math.min(...slopes));
+        const advice = (bestIdx > 0 && delta <= -5)
+          ? `<strong>Recomendación histórica (${fmtHoraCorta(simHora)}):</strong> esperar <strong>${oLabels[bestIdx].replace("+", "")}</strong> reduce la mediana de <strong>${fmtNum(p50s[0], 0)}</strong> a <strong>${fmtNum(p50s[bestIdx], 0)} min</strong> (ahorro ~${fmtNum(Math.abs(delta), 0)} min).`
+          : `<strong>Recomendación histórica (${fmtHoraCorta(simHora)}):</strong> salir ya conviene (la mediana ronda ${fmtNum(p50s[0], 0)} min y no cae significativamente en las próximas 3 h).`;
+        insightEl.innerHTML = `${advice} En promedio, la fila se llena más rápido cerca de las <strong>${fmtHoraCorta(maxSlopeH)}</strong> (+${slopes[maxSlopeH]} min/h) y se vacía más rápido hacia las <strong>${fmtHoraCorta(minSlopeH)}</strong> (${slopes[minSlopeH]} min/h). <span style="color:#8b949e;">Base: ${poolNote}.</span>`;
+      }
+    }
+
+    /* 7. Efecto dominó (lag correlation) y Autocorrelación (ACF) */
+    function renderDominoYACF(filtered, activos, focal, carril) {
+      destroyChart("lag");
+      destroyChart("acf");
+      document.getElementById("titulo-acf").textContent = `Autocorrelación (ACF) · ${focal.nombre}`;
+      const ins = document.getElementById("insight-domino");
+
+      if (activos.length < 2) {
+        ins.textContent = "Se necesitan al menos 2 puentes activos para calcular correlación cruzada.";
+        return;
+      }
+
+      const pxClave = document.getElementById("lag-x").value;
+      const pyClave = document.getElementById("lag-y").value;
+      const px = activos.find(p => p.clave === pxClave) || activos[0];
+      const py = activos.find(p => p.clave === pyClave) || activos[1];
+
+      const { lags, best } = computeBestLag(filtered, carril, px.clave, py.clave);
+      charts.lag = new Chart(document.getElementById("chart-lag").getContext("2d"), {
+        type: "bar",
+        data: {
+          labels: lags.map(l => `${l.min > 0 ? "+" : ""}${l.min}m`),
+          datasets: [{
+            label: "r(τ)",
+            data: lags.map(l => l.r !== null ? Number(l.r.toFixed(3)) : null),
+            backgroundColor: lags.map(l => best && l.step === best.step ? "#f2c94c" : l.r !== null && l.r >= 0 ? "rgba(47,129,247,0.72)" : "rgba(248,81,73,0.72)"),
+            borderRadius: 3
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) => {
+                  const l = lags[c.dataIndex];
+                  return l.r === null ? "n insuficiente" : `r = ${fmtNum(l.r, 3)} (n=${l.n}, p=${fmtP(l.p)})`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: "#8b949e", font: { size: 8.5 }, maxRotation: 60 }, grid: { display: false }, border: { color: "#30363d" } },
+            y: { min: -1, max: 1, ticks: { color: "#8b949e", font: { size: 10 } }, grid: { color: "rgba(139,148,158,0.14)" }, border: { color: "#30363d" } }
+          }
+        }
+      });
+
+      // ACF para el puente focal
+      const mF = buildBuckets15(filtered, carril, focal.clave);
+      const acfLags = [
+        { s: 1, lbl: "15m" }, { s: 2, lbl: "30m" }, { s: 3, lbl: "45m" }, { s: 4, lbl: "1h" },
+        { s: 8, lbl: "2h" }, { s: 12, lbl: "3h" }, { s: 16, lbl: "4h" }, { s: 24, lbl: "6h" },
+        { s: 32, lbl: "8h" }, { s: 48, lbl: "12h" }, { s: 72, lbl: "18h" }, { s: 96, lbl: "24h" }
+      ];
+      const acfRes = acfLags.map(l => {
+        const xs = [], ys = [];
+        for (const [b, v] of mF.entries()) {
+          const v2 = mF.get(b + l.s);
+          if (v2 !== undefined) { xs.push(v); ys.push(v2); }
+        }
+        const pr = xs.length >= 10 ? pearson(xs, ys) : { r: null, n: xs.length };
+        const band = pr.n > 0 ? 1.96 / Math.sqrt(pr.n) : null;
+        return { ...l, r: pr.r, n: pr.n, band };
+      });
+
+      charts.acf = new Chart(document.getElementById("chart-acf").getContext("2d"), {
+        type: "line",
+        data: {
+          labels: acfRes.map(a => a.lbl),
+          datasets: [
+            { label: "ACF r_k", data: acfRes.map(a => a.r !== null ? Number(a.r.toFixed(3)) : null), borderColor: "#39c5cf", backgroundColor: "rgba(57,197,207,0.18)", fill: true, pointRadius: 3, borderWidth: 2, tension: 0.2 },
+            { label: "+95% banda", data: acfRes.map(a => a.band !== null ? Number(a.band.toFixed(3)) : null), borderColor: "rgba(242,201,76,0.65)", borderDash: [4, 4], pointRadius: 0, borderWidth: 1.2 },
+            { label: "-95% banda", data: acfRes.map(a => a.band !== null ? Number((-a.band).toFixed(3)) : null), borderColor: "rgba(242,201,76,0.65)", borderDash: [4, 4], pointRadius: 0, borderWidth: 1.2 },
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: "#c9d1d9", font: { size: 10 }, boxWidth: 10 } },
+            tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtNum(c.parsed.y, 3)} (n=${acfRes[c.dataIndex].n})` } }
+          },
+          scales: {
+            x: { ticks: { color: "#8b949e", font: { size: 9.5 } }, grid: { color: "rgba(139,148,158,0.08)" }, border: { color: "#30363d" } },
+            y: { min: -1, max: 1, ticks: { color: "#8b949e", font: { size: 10 } }, grid: { color: "rgba(139,148,158,0.14)" }, border: { color: "#30363d" } }
+          }
+        }
+      });
+
+      const acf1h = acfRes.find(a => a.lbl === "1h")?.r;
+      const acf24h = acfRes.find(a => a.lbl === "24h")?.r;
+      let txt = "";
+      if (best && best.r !== null) {
+        const who = best.min > 0 ? `<strong>${px.nombre} lidera a ${py.nombre}</strong> por ~${best.min} min`
+          : best.min < 0 ? `<strong>${py.nombre} lidera a ${px.nombre}</strong> por ~${Math.abs(best.min)} min`
+          : `<strong>${px.nombre} y ${py.nombre} se mueven al mismo tiempo</strong> (desfase 0 min)`;
+        txt += `<strong>Pico de correlación cruzada (barra dorada):</strong> ${who} con <strong>r = ${fmtNum(best.r, 2)}</strong> (n = ${best.n} pares, p ≈ ${fmtP(best.p)}). `;
+      } else {
+        txt += `No hay suficientes pares simultáneos de 15 min entre ${px.nombre} y ${py.nombre}. `;
+      }
+      if (acf1h !== null && acf1h !== undefined) {
+        txt += `La autocorrelación de <strong>${focal.nombre}</strong> a <strong>1 h</strong> es <strong>${fmtNum(acf1h, 2)}</strong>` +
+          (acf24h !== null && acf24h !== undefined ? ` y a <strong>24 h</strong> es <strong>${fmtNum(acf24h, 2)}</strong> (ciclo diario).` : `.`);
+      }
+      ins.innerHTML = txt;
+    }
+
+    /* 8. Anomalías y Mann-Whitney */
+    function renderAnomaliasYContrastes(filtered, focal, carril) {
+      document.getElementById("titulo-anom").textContent = `7. Detector de anomalías (Z-score robusto) · ${focal.nombre}`;
+      const outliers = computeAnomalies(filtered, carril, focal.clave, anomThreshold);
+      const wrap = document.getElementById("lista-anomalias");
+
+      if (!outliers.length) {
+        wrap.innerHTML = `<div class="estado-msg">No se detectaron eventos extremos con |M<sub>i</sub>| &gt; ${anomThreshold} en ${focal.nombre} (${CARRILES_TXT[carril]}). Prueba bajar el umbral a |M| &gt; 2.5.</div>`;
+      } else {
+        wrap.innerHTML = outliers.slice(0, 12).map(o => {
+          const esValle = o.diff < 0;
+          return `
+            <div class="anom-item${esValle ? " valle" : ""}">
+              <div>
+                <div class="anom-title">${esValle ? "Valle atípico" : "Pico atípico"} · ${fmtFechaCorta(o.d)} (${DIAS_CORTO[o.day]})</div>
+                <div class="anom-sub">Real: <strong style="color:#fff;">${fmtNum(o.v, 0)} min</strong> vs esperado ${fmtNum(o.expected)} min (${o.slotLabel}, n=${o.slotN}) · Δ ${o.diff > 0 ? "+" : ""}${fmtNum(o.diff)} min</div>
+              </div>
+              <div class="anom-z">
+                <strong>M = ${o.z > 0 ? "+" : ""}${fmtNum(o.z, 2)}</strong>
+                <span>${o.metodo}</span>
+              </div>
+            </div>`;
+        }).join("");
+      }
+
+      // Contrastes U de Mann-Whitney sobre rawData en la ventana actual (sin filtro de tipo de día/festivo para poder comparar)
+      const ventana = document.getElementById("f-ventana").value;
+      const maxMs = rawData.length ? rawData[rawData.length - 1]._t : 0;
+      const cutoff = ventana === "all" ? 0 : maxMs - Number(ventana) * 86400000;
+      const base = rawData.filter(r => r._t >= cutoff);
+
+      const wk = [], wd = [], fest = [], norm = [];
+      for (const r of base) {
+        const v = obtenerMinutos(r, focal.clave, carril);
+        if (v === null) continue;
+        if (r._day === 0 || r._day === 6) wd.push(v); else wk.push(v);
+        if (FECHAS_FESTIVAS_MD.has(r._md)) fest.push(v); else norm.push(v);
+      }
+
+      const compCard = (titulo, lblA, lblB, res, emptyMsg) => {
+        if (!res) {
+          return `<div class="comp-card"><h3>${titulo}</h3><div class="estado-msg" style="padding:10px;">${emptyMsg}</div></div>`;
+        }
+        const sig = res.p < 0.05;
+        return `
+          <div class="comp-card">
+            <h3>${titulo}</h3>
+            <div class="comp-pair">
+              <div class="comp-side"><div class="lbl">${lblA}</div><div class="big">${fmtNum(res.medA, 0)} min</div><div class="tiny">mediana · n=${res.n1}</div></div>
+              <div class="comp-side"><div class="lbl">${lblB}</div><div class="big">${fmtNum(res.medB, 0)} min</div><div class="tiny">mediana · n=${res.n2}</div></div>
+            </div>
+            <div style="font-size:11.5px; color:#c9d1d9;">
+              Δ medianas: <strong>${res.medA - res.medB >= 0 ? "+" : ""}${fmtNum(res.medA - res.medB)} min</strong> · U = ${fmtNum(res.U, 0)} · p ≈ <strong>${fmtP(res.p)}</strong>
+              ${sig ? `<span class="badge ok" style="margin-left:4px;">Diferencia significativa</span>` : `<span class="badge" style="margin-left:4px;">No concluyente</span>`}
+            </div>
+          </div>`;
+      };
+
+      document.getElementById("comp-grid").innerHTML =
+        compCard("Entre semana vs. Fin de semana", "Lun–Vie", "Sáb–Dom", mannWhitney(wk, wd), "Se requieren al menos 3 datos en cada grupo.") +
+        compCard("Fechas festivas vs. Días regulares", "24/25/31 dic, 1 ene", "Resto de días", mannWhitney(fest, norm), "No hay suficientes lecturas festivas y regulares simultáneas en esta ventana.");
+    }
+
+    /* 9. Auditoría CBP y Cruce con regreso.json */
+    function renderAuditoriaYRegreso(filtered, activos, carril) {
+      const kpiWrap = document.getElementById("audit-kpis");
+      const tblWrap = document.getElementById("tabla-audit-wrap");
+
+      let gaps = 0, maxGapMin = 0, maxGapRange = "--";
+      for (let i = 1; i < filtered.length; i++) {
+        const dt = (filtered[i]._t - filtered[i - 1]._t) / 60000;
+        if (dt > 40) gaps++;
+        if (dt > maxGapMin) {
+          maxGapMin = dt;
+          maxGapRange = `${fmtFechaCorta(filtered[i - 1]._d)} → ${fmtFechaCorta(filtered[i]._d)}`;
+        }
+      }
+
+      const spanH = filtered.length >= 2 ? (filtered[filtered.length - 1]._t - filtered[0]._t) / 3600000 : 0;
+      const cadenciaMed = (() => {
+        const dts = [];
+        for (let i = 1; i < filtered.length; i++) {
+          const dt = (filtered[i]._t - filtered[i - 1]._t) / 60000;
+          if (dt > 0 && dt <= 60) dts.push(dt);
+        }
+        return dts.length ? median(dts) : null;
+      })();
+
+      kpiWrap.innerHTML = [
+        { lbl: "Registros en ventana", val: `${filtered.length}`, cls: "blue", sub: `Tramo: ${fmtNum(spanH / 24, 1)} días` },
+        { lbl: "Cadencia mediana", val: cadenciaMed ? `${fmtNum(cadenciaMed, 0)} min` : "--", cls: "green", sub: "Frecuencia típica de captura" },
+        { lbl: "Huecos > 40 min", val: `${gaps}`, cls: gaps > 10 ? "amber" : "", sub: "Apagones o cortes de reporte" },
+        { lbl: "Hueco máximo", val: maxGapMin >= 60 ? `${fmtNum(maxGapMin / 60, 1)} h` : `${fmtNum(maxGapMin, 0)} m`, cls: maxGapMin > 180 ? "red" : "", sub: maxGapRange },
+      ].map(k => `<div class="kpi-card"><div class="kpi-lbl">${k.lbl}</div><div class="kpi-val ${k.cls}">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join("");
+
+      const auditRows = PUENTES.map(p => {
+        let nonNull = 0, freezes = 0, pairs = 0, prevV = null, prevT = null;
+        for (const r of filtered) {
+          const v = obtenerMinutos(r, p.clave, carril);
+          if (v !== null) {
+            nonNull++;
+            if (prevV !== null && prevT !== null && (r._t - prevT) / 60000 <= 40) {
+              pairs++;
+              if (v === prevV) freezes++;
+            }
+          }
+          prevV = v; prevT = r._t;
+        }
+        const avail = filtered.length ? (nonNull / filtered.length) * 100 : 0;
+        const frzPct = pairs ? (freezes / pairs) * 100 : null;
+        return `
+          <tr>
+            <td><span class="dot-puente" style="background:${p.color}"></span>${p.nombre}</td>
+            <td class="num">${nonNull} / ${filtered.length}</td>
+            <td class="num">${fmtNum(avail, 1)}%</td>
+            <td class="num">${frzPct !== null ? `${fmtNum(frzPct, 1)}%` : "--"}</td>
+            <td>${avail >= 85 ? `<span class="badge ok">Alta</span>` : avail >= 40 ? `<span class="badge warn">Parcial</span>` : `<span class="badge bad">Baja / cerrado</span>`}</td>
+          </tr>`;
+      }).join("");
+
+      tblWrap.innerHTML = `
+        <table class="data-table">
+          <thead><tr><th>Puente (${CARRILES_TXT[carril]})</th><th>Válidos</th><th>Disponibilidad</th><th>Repetidos consec.*</th><th>Cobertura</th></tr></thead>
+          <tbody>${auditRows}</tbody>
+        </table>
+        <div style="font-size:10.5px; color:#8b949e; padding:6px 10px;">*Porcentaje de lecturas consecutivas (&le; 40 min) con exactamente el mismo valor; mezcla filas estables con posibles «congelamientos» de CBP.</div>`;
+
+      // Cruce con regreso.json
+      const regWrap = document.getElementById("regreso-corr-wrap");
+      const conRes = rawRegreso.filter(r => r && r.resumen_puentes && r._t);
+      if (!conRes.length) {
+        regWrap.innerHTML = `<div class="estado-msg">No se encontraron capturas analizadas en <code>regreso.json</code> todavía. Cuando el flujo norte → sur empiece a acumular datos, aquí aparecerá su correlación con los tiempos de ida.</div>`;
+        return;
+      }
+
+      const mapP = [
+        { ida: "zaragoza", reg: "zaragoza", nombre: "Zaragoza" },
+        { ida: "santafe", reg: "santafe", nombre: "Santa Fe" },
+        { ida: "stanton", reg: "lerdo", nombre: "Stanton / Lerdo" },
+      ];
+
+      const regCards = mapP.map(pair => {
+        const idaB = buildBuckets15(rawData, carril, pair.ida);
+        const xsCarros = [], ysIda = [], xsMin = [], ysIdaM = [];
+        const carrosVals = [], movVals = [], estVals = [];
+
+        for (const rr of conRes) {
+          const obj = rr.resumen_puentes[pair.reg];
+          if (!obj) continue;
+          if (isNum(obj.carros)) carrosVals.push(Number(obj.carros));
+          if (isNum(obj.mov_pct)) movVals.push(Number(obj.mov_pct));
+          if (isNum(obj.espera_est_min)) estVals.push(Number(obj.espera_est_min));
+
+          const b = Math.round(rr._t / 900000);
+          const vIda = idaB.get(b) ?? idaB.get(b - 1) ?? idaB.get(b + 1);
+          if (vIda !== undefined && isNum(obj.carros)) { xsCarros.push(Number(obj.carros)); ysIda.push(vIda); }
+          if (vIda !== undefined && isNum(obj.espera_est_min)) { xsMin.push(Number(obj.espera_est_min)); ysIdaM.push(vIda); }
+        }
+
+        const prC = pearson(xsCarros, ysIda);
+        const prM = pearson(xsMin, ysIdaM);
+        return `
+          <div class="kpi-card">
+            <div class="kpi-lbl">${pair.nombre}</div>
+            <div style="font-size:12px; color:#e6edf3; margin:3px 0;">
+              Autos prom: <strong>${carrosVals.length ? fmtNum(mean(carrosVals), 1) : "--"}</strong> · Mov: <strong>${movVals.length ? `${fmtNum(mean(movVals), 1)}%` : "--"}</strong>
+            </div>
+            <div style="font-size:11px; color:#8b949e; line-height:1.4;">
+              Espera visual med.: <strong>${estVals.length ? `${fmtNum(median(estVals), 0)} min` : "--"}</strong><br/>
+              r(carros reg., ida): <strong>${prC.r !== null ? fmtNum(prC.r, 2) : "n<3"}</strong> (n=${prC.n})<br/>
+              r(espera reg., ida): <strong>${prM.r !== null ? fmtNum(prM.r, 2) : "n<3"}</strong> (n=${prM.n})
+            </div>
+          </div>`;
+      }).join("");
+
+      regWrap.innerHTML = `<div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">${regCards}</div>
+        <div class="insight-box" style="margin-top:6px;">Se encontraron <strong>${conRes.length}</strong> capturas analizadas en <code>regreso.json</code>. Conforme crezca esa serie, la correlación cruzada Ida ↔ Regreso permitirá verificar si los picos de la mañana hacia El Paso anticipan saturación de vuelta horas después.</div>`;
+    }
+
+    /* Exportar CSV de resumen */
+    function exportCSV() {
+      const carril = document.getElementById("f-carril").value;
+      const activos = puentesActivosPorCarril(carril);
+      const filtered = filtrarRegistros();
+      const lines = ["puente,carril,n,media_min,p10,p25,p50_mediana,p75,p90,p95,iqr,mad,desv_std,cv,asimetria_g1,curtosis_g2,min,max"];
+      for (const p of activos) {
+        const vals = filtered.map(r => obtenerMinutos(r, p.clave, carril)).filter(v => v !== null);
+        const s = calcStats(vals);
+        if (!s) continue;
+        lines.push([
+          p.nombre, carril, s.n, fmtNum(s.mean, 2), fmtNum(s.p10, 2), fmtNum(s.p25, 2),
+          fmtNum(s.p50, 2), fmtNum(s.p75, 2), fmtNum(s.p90, 2), fmtNum(s.p95, 2),
+          fmtNum(s.iqr, 2), fmtNum(s.mad, 2), fmtNum(s.std, 2), fmtNum(s.cv, 4),
+          fmtNum(s.skew, 3), fmtNum(s.kurt, 3), s.min, s.max
+        ].join(","));
+      }
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `estadisticas_puentes_${carril}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Resumen CSV descargado");
+    }
+
+    /* ========================= CARGA EN VIVO ========================= */
+    function parseFecha(val) {
+      if (!val) return new Date(NaN);
+      let s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(s)) {
+        s = s.replace(" ", "T");
+      }
+      s = s.replace(/([+-]\d{2})(\d{2})$/, "$1:$2");
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) return d;
+      return new Date(s.replace(/([+-]\d{2}:\d{2}|Z)$/, ""));
+    }
+
+    async function cargarDatos(conAviso = false) {
+      const meta = document.getElementById("meta-fuente");
+      meta.textContent = "Actualizando datos en vivo...";
+      const ts = Date.now();
+
+      try {
+        const [rIda, rReg] = await Promise.all([
+          fetch(`data.json?t=${ts}`, { cache: "no-store" }),
+          fetch(`regreso.json?t=${ts}`, { cache: "no-store" }).catch(() => null)
+        ]);
+
+        if (!rIda.ok) throw new Error("No se pudo leer data.json");
+        const jIda = await rIda.json();
+        rawData = (Array.isArray(jIda) ? jIda : [])
+          .map(r => {
+            const d = parseFecha(r.fecha);
+            if (isNaN(d.getTime())) return null;
+            return { ...r, _d: d, _t: d.getTime(), _day: d.getDay(), _hour: d.getHours(), _md: mdKey(d) };
+          })
+          .filter(Boolean)
+          .sort((a, b) => a._t - b._t);
+
+        rawRegreso = [];
+        if (rReg && rReg.ok) {
+          const jReg = await rReg.json();
+          const arr = Array.isArray(jReg) ? jReg : [jReg];
+          rawRegreso = arr
+            .map(r => {
+              const d = parseFecha(r.fecha);
+              return isNaN(d.getTime()) ? null : { ...r, _d: d, _t: d.getTime() };
+            })
+            .filter(Boolean)
+            .sort((a, b) => a._t - b._t);
+        }
+
+        const ult = rawData.length ? fmtFechaCorta(rawData[rawData.length - 1]._d) : "--";
+        meta.textContent = `${rawData.length} registros CBP · Último corte: ${ult} · ${rawRegreso.length} capturas regreso`;
+
+        renderAll();
+        if (conAviso) showToast(`Actualizado (${rawData.length} registros)`);
+      } catch (e) {
+        meta.textContent = "Error al cargar data.json (revisa conexión o archivo).";
+        document.getElementById("abstract-texto").innerHTML =
+          `<strong>Error de carga —</strong> No fue posible obtener <code>data.json</code>. Verifica que esta página esté publicada en la misma carpeta que <code>index.html</code> y <code>data.json</code>.`;
+      }
+    }
+
+    /* ========================= EVENTOS ========================= */
+    poblarSelectoresPuentes("ready");
+    poblarSelectHoras();
+
+    document.getElementById("f-carril").addEventListener("change", (e) => {
+      poblarSelectoresPuentes(e.target.value);
+      selectedCell = null;
+      renderAll();
+    });
+    ["f-puente", "f-ventana", "f-dias", "f-no-festivos"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => {
+        selectedCell = null;
+        renderAll();
+      });
+    });
+
+    ["sim-dia", "sim-hora", "sim-tol"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => {
+        const carril = document.getElementById("f-carril").value;
+        const activos = puentesActivosPorCarril(carril);
+        const focal = activos.find(p => p.clave === document.getElementById("f-puente").value) || activos[0];
+        const filtered = filtrarRegistros();
+        renderSimulador(filtered, activos, carril);
+        renderEspera(filtered, focal, carril);
+      });
+    });
+
+    ["lag-x", "lag-y"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => {
+        const carril = document.getElementById("f-carril").value;
+        const activos = puentesActivosPorCarril(carril);
+        const focal = activos.find(p => p.clave === document.getElementById("f-puente").value) || activos[0];
+        renderDominoYACF(filtrarRegistros(), activos, focal, carril);
+      });
+    });
+
+    document.querySelectorAll("#hm-metricas .seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#hm-metricas .seg-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        hmMetric = btn.dataset.hm;
+        const carril = document.getElementById("f-carril").value;
+        const activos = puentesActivosPorCarril(carril);
+        const focal = activos.find(p => p.clave === document.getElementById("f-puente").value) || activos[0];
+        renderHeatmap(filtrarRegistros(), focal, carril);
+      });
+    });
+
+    document.querySelectorAll("[data-bin]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-bin]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        histBin = Number(btn.dataset.bin);
+        const carril = document.getElementById("f-carril").value;
+        const activos = puentesActivosPorCarril(carril);
+        const focal = activos.find(p => p.clave === document.getElementById("f-puente").value) || activos[0];
+        const filtered = filtrarRegistros();
+        const st = calcStats(filtered.map(r => obtenerMinutos(r, focal.clave, carril)).filter(v => v !== null));
+        renderHistogramas(filtered, focal, carril, st);
+      });
+    });
+
+    document.querySelectorAll("[data-dist-mode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-dist-mode]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        distMode = btn.dataset.distMode;
+        const carril = document.getElementById("f-carril").value;
+        const activos = puentesActivosPorCarril(carril);
+        const focal = activos.find(p => p.clave === document.getElementById("f-puente").value) || activos[0];
+        const filtered = filtrarRegistros();
+        const st = calcStats(filtered.map(r => obtenerMinutos(r, focal.clave, carril)).filter(v => v !== null));
+        renderHistogramas(filtered, focal, carril, st);
+      });
+    });
+
+    document.querySelectorAll("#anom-umbral .seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#anom-umbral .seg-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        anomThreshold = Number(btn.dataset.z);
+        const carril = document.getElementById("f-carril").value;
+        const activos = puentesActivosPorCarril(carril);
+        const focal = activos.find(p => p.clave === document.getElementById("f-puente").value) || activos[0];
+        const filtered = filtrarRegistros();
+        const statsMap = {};
+        for (const p of activos) {
+          statsMap[p.clave] = calcStats(filtered.map(r => obtenerMinutos(r, p.clave, carril)).filter(v => v !== null));
+        }
+        const uniqueDays = new Set(rawData.map(r => dayKey(r._d))).size;
+        renderAbstract(filtered, activos, focal, carril, statsMap, uniqueDays);
+        renderAnomaliasYContrastes(filtered, focal, carril);
+      });
+    });
+
+    document.getElementById("btn-refresh").addEventListener("click", () => cargarDatos(true));
+    document.getElementById("btn-export-csv").addEventListener("click", exportCSV);
+
+    cargarDatos(false);
+  </script>
+</body>
+</html>
