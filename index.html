@@ -25,7 +25,7 @@
     h1 { font-size: 24px; color: #fff; margin-bottom: 2px; }
     .subtitulo { font-size: 13px; color: #8b949e; margin-bottom: 12px; }
 
-    /* Encabezado con botón Tutorial en dorado */
+    /* Encabezado con botones Lab y Tutorial en dorado */
     .header-top {
       display: flex;
       justify-content: space-between;
@@ -37,6 +37,37 @@
       margin-bottom: 0;
       line-height: 1.15;
     }
+    .header-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .btn-lab {
+      text-decoration: none;
+      background: #161b22;
+      color: #c9d1d9;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.15;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+    .btn-lab:hover {
+      background: #21262d;
+      border-color: #58a6ff;
+      color: #fff;
+    }
+    .btn-lab:active {
+      transform: scale(0.96);
+    }
     .btn-tour {
       background: linear-gradient(135deg, #f2c94c, #d4a017);
       border: 1px solid #ffd866;
@@ -45,11 +76,13 @@
       border-radius: 8px;
       font-size: 13px;
       font-weight: 800;
+      line-height: 1.15;
       letter-spacing: 0.2px;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
       box-shadow: 0 0 12px rgba(242, 201, 76, 0.35);
+      -webkit-tap-highlight-color: transparent;
       transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
     }
     .btn-tour:hover {
@@ -58,6 +91,11 @@
     }
     .btn-tour:active {
       transform: scale(0.96);
+    }
+    @media (max-width: 440px) {
+      .header-top h1 { font-size: 18px; }
+      .btn-lab { padding: 5px 8px; font-size: 11px; }
+      .btn-tour { padding: 5px 9px; font-size: 11px; }
     }
 
     .lema-local {
@@ -560,7 +598,10 @@
 
   <div class="header-top">
     <h1>Monitor Puentes Juárez</h1>
-    <button class="btn-tour" id="btn-tour" type="button">Tutorial</button>
+    <div class="header-btns">
+      <a href="estadisticas.html" class="btn-lab" title="Estadísticas y análisis matemático">📊 Lab</a>
+      <button class="btn-tour" id="btn-tour" type="button">Tutorial</button>
+    </div>
   </div>
   <div class="subtitulo" id="sub-registros">Cargando historial...</div>
 
@@ -1179,7 +1220,7 @@
       const aviso = document.getElementById("aviso-cbp");
       if (minSinActualizar > 30) {
         aviso.style.display = "block";
-        aviso.innerHTML = `⚠️ <strong>CBP no ha actualizado su información pública</strong> desde hace ${minSinActualizar} min (${ultimo.fecha.replace("T", " ")}). Los saltos en la gráfica se muestran con línea punteada.`;
+        aviso.innerHTML = `⚠️ <strong>CBP no ha actualizado su información pública</strong> desde hace ${minSinActualizar} min (${(ultimo.fecha || "").replace("T", " ")}). Los saltos en la gráfica se muestran con línea punteada.`;
       } else {
         aviso.style.display = "none";
       }
